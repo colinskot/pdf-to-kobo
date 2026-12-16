@@ -4,186 +4,235 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PDF to Kobo</title>
-<meta name="claude:search" content="A converter that turns PDFs into reflowable EPUB or Kobo kepub ebooks so the text wraps to an e-reader screen instead of showing tiny, long lines. Drop PDFs in, preview the result on a drawn Kobo-style e-reader with page turns and font size, then download the ebook. Runs entirely in the browser, like a small Calibre or k2pdfopt alternative.">
+<meta name="claude:search" content="A calm, single-screen converter that turns PDFs into reflowable EPUB or Kobo kepub ebooks so the text wraps to an e-reader screen. You drop a PDF onto a drawn e-reader, watch the converted book appear on its screen, turn pages, compare with the original, and download it with one button. Runs entirely in the browser, like a minimal Calibre or k2pdfopt alternative.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Literata:opsz,wght@7..72,400;7..72,600&family=Outfit:wght@500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Literata:opsz,wght@7..72,400;7..72,600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1113);--ink:light-dark(#15171a,#e8eaed);--mute:light-dark(#5a6068,#9aa1a9);--line:light-dark(#e2e4e8,#2a2e34);--card:light-dark(#f4f5f7,#171a1e);--acc:light-dark(#2257e8,#6f98ff);--band:#16181b;--paper:#ebeae5;--ok:light-dark(#1a7f4b,#4cc98a);--bad:light-dark(#b42318,#ff7b6e)}
+:root{color-scheme:light dark;
+--page:light-dark(#F4F3EF,#121212);--paper:#EBEAE4;--ink:light-dark(#1A1A1A,#EDEDEA);--ink-p:#1A1A1A;--muted:light-dark(#6B6A65,#9A9993);--hair:light-dark(#DAD8D1,#2A2A28);
+--bezel:light-dark(#111,#1C1C1C);--bezel-edge:light-dark(#2C2C2C,#3A3A3A);--acc:light-dark(#1F3FD1,#8FA6FF);--acc-press:light-dark(#1832A8,#A9BBFF);--on-acc:light-dark(#fff,#0E1530);
+--ok:light-dark(#1E7A48,#5FCB8E);--bad:light-dark(#A8261B,#FF8A7D);--sheet:light-dark(#FBFAF7,#1B1B1A);
+--s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--s6:32px;--s7:48px;--s8:72px;
+--ui:Inter,system-ui,sans-serif;--book:Literata,Georgia,serif;
+--dw:clamp(260px,37.5vh,380px)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3{font-family:Outfit,Inter,sans-serif;font-weight:600;line-height:1.1;margin:0}
-button,input,select{font:inherit;color:inherit}
+html{background:var(--page)}
+body{margin:0;background:var(--page);color:var(--ink);font:16px/1.5 var(--ui);overflow-x:clip;min-height:100vh;display:flex;flex-direction:column}
+button,input{font:inherit;color:inherit}
 button{cursor:pointer}
-:focus-visible{outline:3px solid #6f98ff;outline-offset:2px}
-.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+:focus-visible{outline:3px solid var(--acc);outline-offset:4px}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 
-/* top band */
-.band{background:var(--band);color:#eef0f3}
-.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:48px;align-items:center;padding:48px 20px 56px}
-.hero .title{font-size:clamp(34px,5vw,52px);line-height:1.05;color:#fff}
-.hero p.lead{font-size:18px;color:#b9bec6;margin:16px 0 28px;max-width:34em}
-.drop{border:2px dashed #4a5059;border-radius:16px;padding:28px;display:grid;gap:12px;justify-items:start;background:#1d2024;transition:border-color .15s,background .15s}
-.drop.over{border-color:#6f98ff;background:#1f2633}
-.drop strong{font-size:18px;color:#fff}
-.drop span{color:#a7adb6;font-size:15px}
-.pick{background:#6f98ff;color:#0b1020;border:0;border-radius:10px;padding:12px 20px;min-height:44px;font-weight:600}
-.pick:hover{background:#8aacff}
-.private{margin-top:14px;font-size:14px;color:#8f96a0}
+.top{display:flex;justify-content:space-between;align-items:center;height:64px;padding:0 var(--s5);max-width:1240px;width:100%;margin:0 auto;position:relative}
+.mark{font-weight:600;font-size:17px}
+.tlink{background:none;border:0;color:var(--muted);min-height:44px;padding:0 var(--s2);font-size:15px}
+.tlink:hover{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+
+main{flex:1;width:100%;max-width:720px;margin:0 auto;padding:0 var(--s5);display:flex;flex-direction:column;align-items:center}
+h1{font-weight:600;font-size:40px;line-height:1.1;letter-spacing:-.01em;text-align:center;margin:var(--s7) 0 var(--s6)}
 
 /* device */
-.device-col{display:grid;justify-items:center;gap:14px}
-.kobo{width:min(100%,340px);background:#0c0d0e;border-radius:26px;padding:22px 18px 30px;box-shadow:0 30px 60px rgba(0,0,0,.45),inset 0 0 0 1px #2b2e33}
-.screen{background:var(--paper);color:#1b1b1b;border-radius:4px;aspect-ratio:3/4;display:grid;grid-template-rows:auto minmax(0,1fr) auto;padding:12px 18px 8px;font-family:Literata,Georgia,serif;position:relative;user-select:none}
-.scr-top,.scr-bot{font:11px/1.4 Inter,sans-serif;color:#6b6a66;display:flex;justify-content:space-between;gap:8px;white-space:nowrap;overflow:hidden}
-.scr-top span:first-child{overflow:hidden;text-overflow:ellipsis}
-.pages{overflow:hidden;height:100%;column-gap:40px;column-fill:auto;margin:8px 0}
-.pages p{margin:0;text-indent:1.3em;hyphens:auto;text-align:justify}
-.pages.spaced p{text-indent:0;margin-bottom:.7em}
-.pages h1+p,.pages h2+p,.pages p.first{text-indent:0}
-.pages h1{font-family:Literata,Georgia,serif;font-size:1.45em;margin:.2em 0 .7em;line-height:1.2;break-after:avoid}
-.pages h2{font-family:Literata,Georgia,serif;font-size:1.15em;margin:.9em 0 .4em;line-height:1.25;break-after:avoid}
-.pages .pic{text-indent:0;text-align:center;margin:.6em 0}
-.pages .pic img{max-width:100%;max-height:var(--ph,300px)}
-.pdfview{overflow:hidden;height:100%;margin:8px -10px;display:grid;place-items:start center}
-.pdfview img{width:100%;height:auto;image-rendering:auto}
-.tap{position:absolute;top:0;bottom:0;width:40%;border:0;background:transparent}
+.dev{width:var(--dw);background:var(--bezel);border-radius:28px;padding:20px 20px 28px;box-shadow:0 24px 48px rgba(0,0,0,.18),0 2px 6px rgba(0,0,0,.12),inset 0 0 0 1px var(--bezel-edge);transition:transform .16s cubic-bezier(.2,.7,.3,1),box-shadow .16s cubic-bezier(.2,.7,.3,1)}
+.dev.pick{cursor:pointer}
+.dev.pick:hover{transform:translateY(-2px);box-shadow:0 28px 56px rgba(0,0,0,.22),0 3px 8px rgba(0,0,0,.14),inset 0 0 0 1px var(--bezel-edge)}
+.scr{position:relative;aspect-ratio:3/4;background:var(--paper);color:var(--ink-p);border-radius:3px;display:grid;grid-template-rows:auto minmax(0,1fr) auto;padding:10px 16px 8px;overflow:hidden;user-select:none}
+.scr::after{content:"";position:absolute;inset:0;background:var(--ink-p);opacity:0;pointer-events:none}
+.scr.flash::after{animation:ref .24s ease-out}
+@keyframes ref{0%,25%{opacity:.85}100%{opacity:0}}
+.chrome{display:flex;justify-content:space-between;gap:var(--s2);font:500 11px/1.3 var(--ui);color:#5E5D58;white-space:nowrap;min-height:14px}
+.chrome span{overflow:hidden;text-overflow:ellipsis}
+.chrome span:last-child{flex:none}
+.body{min-height:0;position:relative;padding:var(--s2) 0}
+.center{height:100%;display:grid;place-content:center;justify-items:center;text-align:center;gap:var(--s2);font-family:var(--book);padding:0 var(--s2)}
+.center svg{width:48px;height:48px;margin-bottom:var(--s2)}
+.center .big{font-size:20px;line-height:1.3}
+.center .sm{font:400 14px/1.4 var(--ui);color:#5E5D58}
+.dev.over .scr::before{content:"";position:absolute;inset:8px;border:2px dashed var(--ink-p);border-radius:2px;pointer-events:none}
+.prog{width:60%;height:2px;background:#C9C8C2;margin:var(--s3) auto var(--s2)}
+.prog i{display:block;height:100%;width:0;background:var(--ink-p);transition:width .12s ease-out}
+.inbtn{background:none;border:0;font:500 14px/1 var(--ui);color:var(--ink-p);text-decoration:underline;text-underline-offset:3px;min-height:44px;padding:0 var(--s3)}
+.flow{height:100%;overflow:hidden;column-gap:40px;column-fill:auto;font-family:var(--book);line-height:1.5;overflow-wrap:anywhere}
+.flow p{margin:0;text-indent:1.3em;hyphens:auto;text-align:justify}
+.flow.spaced p{text-indent:0;margin-bottom:.7em}
+.flow h1+p,.flow h2+p{text-indent:0}
+.flow h1,.flow h2{font-family:var(--book);font-weight:600;text-align:left;letter-spacing:0;break-after:avoid}
+.flow h1{font-size:1.45em;line-height:1.2;margin:.2em 0 .7em}
+.flow h2{font-size:1.15em;line-height:1.25;margin:.9em 0 .4em}
+.flow .pic{text-indent:0;text-align:center;margin:.6em 0}
+.flow .pic img{max-width:100%;max-height:var(--ph,300px)}
+.orig{height:100%;overflow:hidden;margin:0 -10px}
+.orig img{width:100%;height:auto;display:block}
+.tap{position:absolute;top:0;bottom:0;width:40%;background:transparent;border:0;padding:0}
 .tap.l{left:0}.tap.r{right:0}
-.ctrl{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;width:min(100%,380px)}
-.seg{display:inline-flex;background:#24272c;border-radius:10px;padding:3px}
-.seg button{border:0;background:transparent;color:#c9ced5;padding:8px 12px;border-radius:8px;min-height:38px;font-size:14px}
-.seg button[aria-pressed=true]{background:#eef0f3;color:#15171a}
-.seg button:disabled{opacity:.4;cursor:default}
-.ic{border:0;background:#24272c;color:#e9ecef;border-radius:10px;min-width:44px;min-height:44px;font-size:15px}
-.ctrl select{background:#24272c;border:0;border-radius:10px;min-height:44px;padding:0 10px;max-width:100%;color:#e9ecef;font-size:14px}
-.note{font-size:13px;color:#8f96a0;text-align:center}
+.tap:focus-visible{outline-offset:-3px}
 
-/* below */
-main.wrap{padding:44px 20px 64px}
-.grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:40px;align-items:start}
-h2.sec{font-size:26px;margin-bottom:16px}
-.empty{color:var(--mute);border:1px solid var(--line);border-radius:14px;padding:22px}
-.files{display:grid;gap:14px}
-.file{border:1px solid var(--line);border-radius:14px;padding:18px;display:grid;gap:12px;background:var(--bg)}
-.file.sel{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
-.frow{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}
-.fname{font-weight:600;overflow-wrap:anywhere}
-.fmeta{font-size:14px;color:var(--mute)}
-.fmeta b{color:var(--ink);font-weight:600}
-.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden}
-.bar i{display:block;height:100%;background:var(--acc);width:0;transition:width .2s}
-.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
-label.f{display:grid;gap:4px;font-size:13px;color:var(--mute)}
-label.f input{font-size:16px;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:9px 10px;min-height:44px}
-.acts{display:flex;gap:8px;flex-wrap:wrap}
-.btn{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:10px 16px;min-height:44px;font-weight:500}
-.btn.main{background:var(--acc);border-color:var(--acc);color:#fff}
-:root:not([data-theme=light]) .btn.main{color:light-dark(#fff,#0b1020)}
-.btn:disabled{opacity:.5;cursor:default}
-.msg{font-size:14px}
+/* controls */
+.ctl{display:flex;flex-wrap:wrap;justify-content:center;gap:var(--s2);margin-top:var(--s5)}
+.seg{display:inline-flex;background:light-dark(#E6E4DE,#222220);border-radius:12px;padding:3px}
+.seg button,.seg label{border:0;background:transparent;border-radius:9px;min-height:38px;min-width:44px;padding:0 var(--s3);font-size:14px;font-weight:500;color:var(--muted);display:inline-grid;place-items:center;cursor:pointer}
+.seg [aria-checked=true],.seg input:checked+span{background:var(--page);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.seg label{padding:0}
+.seg label span{display:grid;place-items:center;min-height:38px;padding:0 var(--s3);border-radius:9px;width:100%}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg label:has(input:focus-visible){outline:3px solid var(--acc);outline-offset:2px}
+.ico{border:0;background:light-dark(#E6E4DE,#222220);border-radius:12px;min-width:44px;min-height:44px;font-size:18px;color:var(--ink)}
+.act{position:relative;display:flex;align-items:center;justify-content:center;gap:var(--s4);margin-top:var(--s5);flex-wrap:wrap}
+.primary{width:240px;min-height:52px;border:0;border-radius:12px;background:var(--acc);color:var(--on-acc);font-weight:600;font-size:16px;transition:background .12s}
+.primary:hover{background:var(--acc-press)}
+.primary:active{transform:scale(.98)}
+.primary[aria-busy=true]{cursor:default;opacity:.85}
+.msg{min-height:24px;margin:var(--s3) 0 0;font-size:14px;color:var(--muted);text-align:center;animation:fade .16s ease-out}
 .msg.ok{color:var(--ok)}.msg.bad{color:var(--bad)}
-.card{background:var(--card);border-radius:16px;padding:22px;display:grid;gap:18px}
-.card h3{font-size:18px}
-fieldset{border:0;margin:0;padding:0;display:grid;gap:8px}
-legend{font-weight:600;margin-bottom:6px;padding:0}
-.opt{display:flex;gap:10px;align-items:flex-start;min-height:32px;cursor:pointer}
-.opt input{width:20px;height:20px;margin:2px 0 0;accent-color:var(--acc);flex:none}
-.opt small{display:block;color:var(--mute);font-size:13px;line-height:1.4}
-.steps{display:grid;gap:14px;margin:0;padding:0;list-style:none;counter-reset:s}
-.steps li{display:grid;grid-template-columns:32px minmax(0,1fr);gap:12px;counter-increment:s}
-.steps li::before{content:counter(s);width:32px;height:32px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-weight:600;font-size:14px}
-.steps b{display:block}
-.steps span{color:var(--mute);font-size:15px}
-.howto{margin-top:40px}
-.limits{margin-top:28px;font-size:14px;color:var(--mute);max-width:70ch}
-@media(max-width:900px){.hero{grid-template-columns:minmax(0,1fr);gap:36px;padding-top:36px}.grid{grid-template-columns:minmax(0,1fr)}}
-@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.msg button{background:none;border:0;padding:0 var(--s1);color:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px;min-height:32px}
+@keyframes fade{from{opacity:0}}
+
+/* shelf */
+.shelf{display:flex;gap:var(--s4);margin:var(--s7) 0 0;padding:var(--s1) var(--s1) var(--s3);list-style:none;overflow-x:auto;scroll-snap-type:x mandatory;max-width:100%}
+.shelf li{flex:none;scroll-snap-align:start;position:relative;width:72px}
+.tile{display:grid;gap:6px;background:none;border:0;padding:0;width:72px;text-align:left}
+.cov{width:64px;height:85px;border-radius:3px;background:var(--paper);border:1px solid var(--hair);overflow:hidden;display:grid;place-items:center;position:relative}
+.cov img{width:100%;height:100%;object-fit:cover}
+.tile[aria-current=true] .cov{outline:2px solid var(--ink);outline-offset:3px}
+.tt{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:72px}
+.tile[aria-current=true] .tt{color:var(--ink)}
+.ring{width:28px;height:28px;border-radius:50%;background:conic-gradient(var(--ink-p) calc(var(--p)*1%),#C9C8C2 0);-webkit-mask:radial-gradient(circle,transparent 9px,#000 10px);mask:radial-gradient(circle,transparent 9px,#000 10px)}
+.rm{position:absolute;top:-14px;right:-6px;width:44px;height:44px;border:0;background:none;display:grid;place-items:center;opacity:0;padding:0}
+.rm span{width:24px;height:24px;border-radius:50%;background:var(--ink);color:var(--page);display:grid;place-items:center;font-size:14px;line-height:1}
+.shelf li:hover .rm,.shelf li:focus-within .rm{opacity:1}
+.add .cov{border-style:dashed;font-size:24px;color:var(--muted);background:transparent}
+
+footer{text-align:center;color:var(--muted);font-size:14px;padding:var(--s8) var(--s5) var(--s6)}
+
+/* sheets */
+.sheet{position:absolute;z-index:10;width:360px;background:var(--sheet);color:var(--ink);border-radius:20px;box-shadow:0 16px 40px rgba(0,0,0,.16),0 0 0 1px var(--hair);padding:var(--s5);display:grid;gap:var(--s5);animation:rise .2s cubic-bezier(.2,.7,.3,1);text-align:left}
+#opts{top:calc(100% + var(--s3));left:50%;margin-left:-180px}
+#how{top:56px;right:var(--s5)}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}}
+.sheet h2{font-size:17px;font-weight:600;margin:0}
+.sheet .grab{display:none}
+.field{display:grid;gap:6px}
+.field>span{font-size:13px;font-weight:500;color:var(--muted)}
+.field .seg{display:grid;grid-template-columns:1fr 1fr}
+.help{font-size:13px;color:var(--muted);margin:2px 0 0}
+.field input[type=text]{border:1px solid var(--hair);background:var(--page);border-radius:12px;min-height:44px;padding:0 var(--s3);font-size:16px}
+details summary{cursor:pointer;font-size:14px;font-weight:500;min-height:32px;display:flex;align-items:center;gap:6px;list-style:none}
+details summary::-webkit-details-marker{display:none}
+details summary::before{content:"";width:7px;height:7px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(-45deg);transition:transform .14s}
+details[open] summary::before{transform:rotate(45deg)}
+.sw{display:flex;justify-content:space-between;align-items:center;gap:var(--s3);min-height:44px;font-size:15px;cursor:pointer}
+.sw input{appearance:none;flex:none;width:40px;height:24px;border-radius:12px;background:var(--hair);position:relative;margin:0;cursor:pointer;transition:background .14s}
+.sw input::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2);transition:transform .14s}
+.sw input:checked{background:var(--acc)}
+.sw input:checked::after{transform:translateX(16px)}
+.steps{margin:0;padding:0;list-style:none;display:grid;gap:var(--s3);counter-reset:s}
+.steps li{display:grid;grid-template-columns:24px minmax(0,1fr);gap:var(--s3);font-size:15px;counter-increment:s}
+.steps li::before{content:counter(s);width:24px;height:24px;border-radius:50%;background:var(--ink);color:var(--page);display:grid;place-items:center;font-size:12px;font-weight:600;margin-top:1px}
+.fine{font-size:13px;color:var(--muted);margin:0}
+.x{position:absolute;top:var(--s2);right:var(--s2);width:44px;height:44px;border:0;background:none;font-size:20px;color:var(--muted)}
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.32);z-index:9;animation:fade .2s}
+
+@media(max-width:767px){
+  h1{font-size:30px;margin:var(--s6) 0 var(--s5)}
+  :root{--dw:min(calc(100vw - 48px),340px)}
+  .ctl .pager{flex-basis:100%;display:flex;justify-content:center;gap:var(--s2)}
+  .act{flex-direction:column;gap:var(--s2)}
+  .primary{width:100%;max-width:340px}
+  .sheet,#opts,#how{position:fixed;left:0;right:0;bottom:0;top:auto;margin:0;width:100%;max-height:85vh;overflow:auto;border-radius:20px 20px 0 0;animation:up .2s cubic-bezier(.2,.7,.3,1);padding-top:var(--s3)}
+  .sheet .grab{display:block;width:36px;height:4px;border-radius:2px;background:var(--hair);margin:0 auto}
+  @keyframes up{from{transform:translateY(100%)}}
+}
+@media(min-width:768px){.scrim{display:none}}
+@media(max-height:639px) and (min-width:768px){h1{font-size:16px;margin:var(--s4) 0}:root{--dw:260px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<div class="band" id="band">
-  <div class="wrap hero">
-    <div>
-      <h1 class="title">Make any PDF readable on your Kobo</h1>
-      <p class="lead">PDFs keep their printed page, so on a Kobo the lines run long and the text is tiny. This turns them into real ebooks that wrap to your screen, so you can pick the font and size.</p>
-      <div class="drop" id="drop">
-        <strong>Drop PDFs here</strong>
-        <span>One or several. Books, articles, reports.</span>
-        <button class="pick" id="pickBtn" type="button">Choose PDFs</button>
-        <input type="file" id="file" accept="application/pdf,.pdf" multiple hidden>
-      </div>
-      <p class="private">Your files never leave this browser. Everything is converted on your own device.</p>
-    </div>
-    <div class="device-col">
-      <div class="kobo" aria-label="Preview on an e-reader screen">
-        <div class="screen" id="screen">
-          <div class="scr-top"><span id="scrTitle">Sample</span><span id="scrMode">Reflowed</span></div>
-          <div class="pages" id="pages"></div>
-          <div class="pdfview" id="pdfview" hidden></div>
-          <div class="scr-bot"><span id="scrCh"></span><span id="scrPg">Page 1 of 1</span></div>
-          <button class="tap l" id="tapL" type="button" aria-label="Previous page"></button>
-          <button class="tap r" id="tapR" type="button" aria-label="Next page"></button>
-        </div>
-      </div>
-      <div class="ctrl">
-        <div class="seg" role="group" aria-label="View">
-          <button type="button" id="vPdf" aria-pressed="false" disabled>As PDF</button>
-          <button type="button" id="vFlow" aria-pressed="true">Reflowed</button>
-        </div>
-        <div class="seg" role="group" aria-label="Text size">
-          <button type="button" id="fMinus" aria-label="Smaller text">A−</button>
-          <button type="button" id="fPlus" aria-label="Larger text">A+</button>
-        </div>
-        <button class="ic" id="pPrev" type="button" aria-label="Previous page">‹</button>
-        <button class="ic" id="pNext" type="button" aria-label="Next page">›</button>
-        <select id="chSel" aria-label="Chapter" hidden></select>
-      </div>
-      <p class="note" id="sampleNote">Sample text. Drop a PDF to see yours.</p>
-    </div>
-  </div>
-</div>
-
-<main class="wrap">
-  <div class="grid">
-    <section>
-      <h2 class="sec">Your books</h2>
-      <div class="empty" id="empty">No PDFs yet. Each one you add shows up here with a preview and a download button.</div>
-      <div class="files" id="files"></div>
-      <p class="msg bad" id="dlNote" hidden></p>
-    </section>
-    <aside class="card" id="settings">
-      <h3>Settings</h3>
-      <fieldset>
-        <legend>Ebook format</legend>
-        <label class="opt"><input type="radio" name="fmt" value="epub" checked><span>EPUB<small>Works on every Kobo and most other e-readers.</small></span></label>
-        <label class="opt"><input type="radio" name="fmt" value="kepub"><span>Kobo EPUB (.kepub.epub)<small>Uses Kobo's own reader: faster page turns, reading stats, time left in chapter.</small></span></label>
-      </fieldset>
-      <fieldset>
-        <legend>Paragraphs</legend>
-        <label class="opt"><input type="radio" name="para" value="indent" checked><span>Indented, like a printed book</span></label>
-        <label class="opt"><input type="radio" name="para" value="spaced"><span>Space between paragraphs</span></label>
-      </fieldset>
-      <fieldset>
-        <legend>Clean-up</legend>
-        <label class="opt"><input type="checkbox" id="oClean" checked><span>Remove page numbers and running headers</span></label>
-        <label class="opt"><input type="checkbox" id="oHyph" checked><span>Rejoin words split across lines<small>"manu- script" becomes "manuscript".</small></span></label>
-        <label class="opt"><input type="checkbox" id="oImg" checked><span>Keep picture-only pages as images<small>Scans, diagrams and full-page figures.</small></span></label>
-        <label class="opt"><input type="checkbox" id="oCover" checked><span>Use the first page as the cover</span></label>
-      </fieldset>
-    </aside>
-  </div>
-
-  <section class="howto">
-    <h2 class="sec">Getting it onto your Kobo</h2>
+<header class="top">
+  <span class="mark">PDF to Kobo</span>
+  <button class="tlink" id="howBtn" type="button" aria-expanded="false" aria-controls="how">How it works</button>
+  <div class="sheet" id="how" role="dialog" aria-labelledby="howH" hidden>
+    <div class="grab"></div>
+    <button class="x" type="button" data-close aria-label="Close">×</button>
+    <h2 id="howH">Getting it onto your Kobo</h2>
     <ol class="steps">
-      <li><div><b>Plug the Kobo into your computer with its USB cable</b><span>Tap Connect on the Kobo's screen. It shows up as a drive called KOBOeReader.</span></div></li>
-      <li><div><b>Drag the downloaded ebook onto that drive</b><span>Anywhere on it works. Then eject the drive and unplug.</span></div></li>
-      <li><div><b>Find it in My Books</b><span>The Kobo adds it after a few seconds. Change the font, size and margins from the Aa menu while reading.</span></div></li>
+      <li><span>Plug the Kobo into your computer with USB and tap <b>Connect</b> on its screen.</span></li>
+      <li><span>Drag the downloaded file onto the <b>KOBOeReader</b> drive.</span></li>
+      <li><span>Eject it. The book appears in <b>My Books</b>, and the Aa menu sets font and size.</span></li>
     </ol>
-    <p class="limits">Works best on PDFs that are mostly text. Tables and equations come through as plain text. Pages that are only a picture, such as scans, are kept as images that you can't resize or reflow. For papers full of equations or two-column layouts that come out jumbled, KOReader's built-in reflow on the device handles them better.</p>
-  </section>
+    <p class="fine">Best for PDFs that are mostly text. Tables and equations come through as plain text, and scanned pages stay as pictures. Your files never leave this browser.</p>
+  </div>
+</header>
+
+<main>
+  <h1>Long lines, tiny text? Fixed.</h1>
+
+  <div class="dev pick" id="dev" role="button" tabindex="0" aria-label="Choose a PDF to convert">
+    <div class="scr" id="scr">
+      <div class="chrome"><span id="cTL"></span><span id="cTR"></span></div>
+      <div class="body" id="body"></div>
+      <div class="chrome"><span id="cBL"></span><span id="cBR"></span></div>
+    </div>
+  </div>
+  <input type="file" id="file" accept="application/pdf,.pdf" multiple hidden>
+
+  <div class="ctl" id="ctl" hidden>
+    <div class="seg" role="radiogroup" aria-label="View">
+      <button type="button" role="radio" id="vBook" aria-checked="true">Ebook</button>
+      <button type="button" role="radio" id="vOrig" aria-checked="false">Original</button>
+    </div>
+    <div class="seg" id="sizer" role="group" aria-label="Text size">
+      <button type="button" id="fMinus" aria-label="Smaller text">A−</button>
+      <button type="button" id="fPlus" aria-label="Larger text">A+</button>
+    </div>
+    <div class="pager">
+      <button class="ico" type="button" id="pPrev" aria-label="Previous page">‹</button>
+      <button class="ico" type="button" id="pNext" aria-label="Next page">›</button>
+    </div>
+  </div>
+
+  <div class="act" id="act" hidden>
+    <button class="primary" id="dl" type="button">Download for Kobo</button>
+    <button class="tlink" id="optBtn" type="button" aria-expanded="false" aria-controls="opts">Options</button>
+    <div class="sheet" id="opts" role="dialog" aria-labelledby="optH" hidden>
+      <div class="grab"></div>
+      <button class="x" type="button" data-close aria-label="Close">×</button>
+      <h2 id="optH">Options</h2>
+      <div class="field"><span id="fmtL">Format</span>
+        <div class="seg" role="radiogroup" aria-labelledby="fmtL">
+          <label><input type="radio" name="fmt" value="epub"><span>EPUB</span></label>
+          <label><input type="radio" name="fmt" value="kepub"><span>Kobo EPUB</span></label>
+        </div>
+        <p class="help" id="fmtHelp"></p>
+      </div>
+      <div class="field"><span id="paraL">Paragraphs</span>
+        <div class="seg" role="radiogroup" aria-labelledby="paraL">
+          <label><input type="radio" name="para" value="indent"><span>Indented</span></label>
+          <label><input type="radio" name="para" value="spaced"><span>Spaced</span></label>
+        </div>
+      </div>
+      <label class="field"><span>Title</span><input type="text" id="tTitle" autocomplete="off"></label>
+      <label class="field"><span>Author</span><input type="text" id="tAuthor" placeholder="Unknown" autocomplete="off"></label>
+      <details>
+        <summary>Clean-up</summary>
+        <label class="sw">Remove page numbers and headers<input type="checkbox" role="switch" id="oClean"></label>
+        <label class="sw">Rejoin split words<input type="checkbox" role="switch" id="oHyph"></label>
+        <label class="sw">Keep picture pages<input type="checkbox" role="switch" id="oImg"></label>
+        <label class="sw">Use first page as cover<input type="checkbox" role="switch" id="oCover"></label>
+      </details>
+    </div>
+  </div>
+
+  <p class="msg" id="msg"></p>
+
+  <ul class="shelf" id="shelf" aria-label="Your books" hidden></ul>
 </main>
+
+<footer>Files stay on your computer.</footer>
+<div class="scrim" id="scrim" hidden></div>
+<div class="sr" id="live" aria-live="polite"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
@@ -195,17 +244,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const LIG={'ﬀ':'ff','ﬁ':'fi','ﬂ':'fl','ﬃ':'ffi','ﬄ':'ffl','ﬅ':'st','ﬆ':'st'};
 const clean=t=>t.replace(/[ﬀ-ﬆ]/g,c=>LIG[c]).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g,'').replace(/\s+/g,' ').trim();
 
-/* ---------- settings ---------- */
-const KEY='pdf2kobo.opts';
-let saved={};try{saved=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
-const opts=()=>({fmt:document.querySelector('input[name=fmt]:checked').value,para:document.querySelector('input[name=para]:checked').value,clean:$('#oClean').checked,hyph:$('#oHyph').checked,images:$('#oImg').checked,cover:$('#oCover').checked});
-if(saved.fmt){const r=document.querySelector(`input[name=fmt][value="${saved.fmt==='kepub'?'kepub':'epub'}"]`);if(r)r.checked=true}
-if(saved.para){const r=document.querySelector(`input[name=para][value="${saved.para==='spaced'?'spaced':'indent'}"]`);if(r)r.checked=true}
-for(const [id,k] of [['oClean','clean'],['oHyph','hyph'],['oImg','images'],['oCover','cover']]) if(typeof saved[k]==='boolean') $('#'+id).checked=saved[k];
-$('#settings').addEventListener('change',()=>{try{localStorage.setItem(KEY,JSON.stringify(opts()))}catch(e){}for(const f of files) if(f.doc) f.book=structure(f.doc,opts());render();preview()});
-
 /* ---------- PDF parsing ---------- */
-let pdfjsReady=false;
 function libsOk(){return !!(window.pdfjsLib&&window.JSZip)}
 async function snap(page,width){
   const v1=page.getViewport({scale:1});
@@ -250,14 +289,16 @@ async function parse(f,onp){
     if(i===1) cover=await snap(pg,1264);
     if(chars<40) P.img=i===1?cover:await snap(pg,1264);
     if(!sample&&chars>=600) sample=i===1?cover:await snap(pg,1000);
-    pages.push(P);pg.cleanup();onp(i/pdf.numPages);
+    pages.push(P);pg.cleanup();onp(i,pdf.numPages);
+    await new Promise(r=>setTimeout(r,0));
+    if(f.cancel){await pdf.destroy();const e=new Error('cancel');e.name='Cancel';throw e}
   }
   await pdf.destroy();
   let title=clean(String(info.Title||'')).replace(/^Microsoft (Word|PowerPoint) - /i,'').replace(/\.(docx?|pptx?|pdf)$/i,'');
   const base=f.file.name.replace(/\.pdf$/i,'').replace(/[_]+/g,' ').trim()||'Untitled';
   if(!title||title.length<2||/^untitled$/i.test(title)) title=base;
   const lang=/^[a-z]{2,3}(-[a-z0-9]{1,8})*$/i.test(String(info.Language||''))?String(info.Language):'en';
-  return {title,author:clean(String(info.Author||'')),lang,pages,cover,sample:sample||cover,n:pdf.numPages};
+  return {title,author:clean(String(info.Author||'')),lang,pages,cover,sample:sample||cover,n:pdf.numPages,scanned:pages.filter(p=>p.chars<40).length>pages.length*0.8};
 }
 
 /* ---------- structure: lines -> paragraphs & headings ---------- */
@@ -381,137 +422,278 @@ async function buildEpub(f,o){
   return {blob,filename:safe+(kepub?'.kepub.epub':'.epub')};
 }
 
-
-/* ---------- file list ---------- */
-const files=[];let selId=null,busy=false,uid=0;
+/* ---------- state ---------- */
+const KEY='pdf2kobo.opts',FSKEY='pdf2kobo.fs';
+const DEF={fmt:'epub',para:'indent',clean:true,hyph:true,images:true,cover:true};
+let defaults={...DEF};
+try{const s=JSON.parse(localStorage.getItem(KEY)||'{}');for(const k in DEF) if(typeof s[k]===typeof DEF[k]) defaults[k]=s[k]}catch(e){}
+if(!['epub','kepub'].includes(defaults.fmt))defaults.fmt='epub';
+if(!['indent','spaced'].includes(defaults.para))defaults.para='indent';
+let fs=16;try{const v=+localStorage.getItem(FSKEY);if(v>=12&&v<=26)fs=v}catch(e){}
+const books=[];let sel=null,busy=false,uid=0,view='book',chIdx=0,pg=0,mode='empty',errText='',undo=null,lastPct=-1;
+const names=new Map();
 const dlP=(window.claude&&typeof window.claude.use==='function'?window.claude.use('downloads'):Promise.resolve(null)).catch(()=>null);
+const RTL=/^(ar|he|fa|ur|yi|ps|sd|ug|dv)\b/i;
+const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+
+const dev=$('#dev'),scr=$('#scr'),body=$('#body'),live=$('#live');
+const say=t=>{live.textContent='';setTimeout(()=>live.textContent=t,30)};
+function msg(text,kind,action){
+  const m=$('#msg');m.className='msg'+(kind?' '+kind:'');m.textContent=text;
+  if(action){const b=document.createElement('button');b.type='button';b.textContent=action.label;b.addEventListener('click',action.run);m.append(' ',b)}
+  m.style.animation='none';void m.offsetWidth;m.style.animation='';
+  if(text)say(text);
+}
+const midTrunc=(s,n)=>s.length<=n?s:s.slice(0,Math.ceil(n/2)-1)+'…'+s.slice(-Math.floor(n/2));
+const short=(s,n)=>s.length>n?s.slice(0,n-1)+'…':s;
+function flash(){if(reduce.matches)return;scr.classList.remove('flash');void scr.offsetWidth;scr.classList.add('flash')}
+
+/* ---------- adding & converting ---------- */
+const picker=$('#file');
+function openPicker(){picker.click()}
+picker.addEventListener('change',e=>{add([...e.target.files]);e.target.value=''});
 function add(list){
-  for(const file of list){
-    if(!/\.pdf$/i.test(file.name)&&file.type!=='application/pdf')continue;
-    files.push({id:++uid,file,status:'wait',prog:0,doc:null,book:null,title:'',author:'',msg:'',msgOk:false});
-  }
-  render();run();
+  const pdfs=list.filter(f=>/\.pdf$/i.test(f.name)||f.type==='application/pdf');
+  if(!pdfs.length){if(list.length){mode=books.some(b=>b.doc)?mode:'error';errText='That isn’t a PDF. Try a file that ends in .pdf.';if(mode==='error')draw(true);else msg('That isn’t a PDF.','bad')}return}
+  for(let i=books.length-1;i>=0;i--) if(books[i].status==='err')books.splice(i,1);
+  for(const file of pdfs) books.push({id:++uid,file,status:'wait',done:0,total:0,doc:null,book:null,title:'',author:'',opts:{...defaults},cancel:false});
+  shelf();run();
 }
 async function run(){
   if(busy)return;
-  const f=files.find(x=>x.status==='wait');if(!f)return;
-  if(!libsOk()){f.status='err';f.msg='The converter could not load. Check your connection and reload the page.';render();return}
-  busy=true;f.status='work';render();
+  const b=books.find(x=>x.status==='wait');if(!b)return;
+  busy=true;b.status='work';
+  if(!sel||!cur()||mode==='error'){sel=b.id;mode='converting'}
+  lastPct=-1;say('Converting '+b.file.name.replace(/\.pdf$/i,''));
+  draw(true);shelf();
   try{
-    f.doc=await parse(f,p=>{f.prog=p;const b=document.querySelector(`[data-bar="${f.id}"]`);if(b)b.style.width=Math.round(p*100)+'%'});
-    f.title=f.doc.title;f.author=f.doc.author;f.book=structure(f.doc,opts());f.status='done';
-    if(!selId||!files.some(x=>x.id===selId&&x.status==='done'))selId=f.id,chIdx=0,view='flow';
+    let t=0;while(!(window.pdfjsLib&&window.JSZip)){if(t++>40)throw Object.assign(new Error('libs'),{name:'Libs'});await new Promise(r=>setTimeout(r,250))}
+    b.doc=await parse(b,(i,n)=>{b.done=i;b.total=n;tick(b)});
+    b.title=b.doc.title;b.author=b.doc.author;b.book=structure(b.doc,b.opts);b.status='done';
+    if(sel===b.id&&mode==='converting'){mode='book';view='book';chIdx=0;draw(true);syncOpts()}
+    say(b.title+' is ready');
+    if(b.doc.scanned&&sel===b.id)msg('This PDF is scanned, so pages stay as pictures and won’t reflow.');
   }catch(e){
-    f.status='err';f.msg=e&&e.name==='PasswordException'?'This PDF is password-protected. Remove the password and try again.':'Could not read this PDF. It may be damaged or not a real PDF.';
+    b.status='err';
+    b.err=e.name==='Cancel'?'':e.name==='PasswordException'?'This PDF is locked with a password.':e.name==='Libs'?'Couldn’t load the converter. Check your connection and reload.':'This file couldn’t be read as a PDF.';
+    if(e.name==='Cancel'){books.splice(books.indexOf(b),1);if(sel===b.id){sel=null;pickNext()}}
+    else if(sel===b.id){mode='error';errText=b.err;draw(true)}
+    else msg(b.file.name+': '+b.err,'bad');
   }
-  busy=false;render();preview();run();
+  busy=false;shelf();run();
 }
-function render(){
-  $('#empty').hidden=files.length>0;
-  $('#files').innerHTML=files.map(f=>{
-    const words=f.book?f.book.blocks.reduce((a,b)=>a+(b.t?b.t.split(' ').length:0),0):0;
-    const meta=f.status==='done'?`${f.doc.n} pages · ${words.toLocaleString()} words · ${f.book.chapters.length} chapter${f.book.chapters.length===1?'':'s'}${f.book.wpl?` · <b>${f.book.wpl} words a line</b> in the PDF`:''}`:f.status==='work'?'Reading pages…':f.status==='wait'?'Waiting…':'';
-    return `<div class="file${f.id===selId?' sel':''}" data-id="${f.id}">
-      <div class="frow"><div><div class="fname">${esc(f.file.name)}</div><div class="fmeta">${meta}</div></div>
-      ${f.status==='done'?`<div class="acts"><button class="btn" type="button" data-act="view">Preview</button><button class="btn main" type="button" data-act="dl">Download ebook</button><button class="btn" type="button" data-act="rm" aria-label="Remove ${esc(f.file.name)}">Remove</button></div>`:f.status==='err'?`<div class="acts"><button class="btn" type="button" data-act="rm">Remove</button></div>`:''}</div>
-      ${f.status==='work'||f.status==='wait'?`<div class="bar"><i data-bar="${f.id}" style="width:${Math.round(f.prog*100)}%"></i></div>`:''}
-      ${f.status==='done'?`<div class="fields"><label class="f">Title<input data-k="title" value="${esc(f.title)}"></label><label class="f">Author<input data-k="author" value="${esc(f.author)}" placeholder="Unknown"></label></div>`:''}
-      ${f.msg?`<div class="msg ${f.msgOk?'ok':'bad'}">${esc(f.msg)}</div>`:''}
-    </div>`}).join('');
-}
-$('#files').addEventListener('input',e=>{const k=e.target.dataset.k;if(!k)return;const f=files.find(x=>x.id===+e.target.closest('.file').dataset.id);if(f){f[k]=e.target.value;if(f.id===selId&&k==='title')$('#scrTitle').textContent=f.title}});
-$('#files').addEventListener('click',async e=>{
-  const b=e.target.closest('button[data-act]');if(!b)return;
-  const f=files.find(x=>x.id===+b.closest('.file').dataset.id);if(!f)return;
-  const act=b.dataset.act;
-  if(act==='view'){selId=f.id;chIdx=0;render();preview();$('#band').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}
-  if(act==='rm'){files.splice(files.indexOf(f),1);if(selId===f.id){selId=files.find(x=>x.status==='done')?.id||null;chIdx=0}render();preview()}
-  if(act==='dl'){
-    b.disabled=true;b.textContent='Packing…';
-    try{
-      const {blob,filename}=await buildEpub(f,opts());
-      const d=await dlP;
-      if(!d){f.msg='Downloading works when you open this page on claude.ai while signed in.';f.msgOk=false}
-      else{
-        try{await d.save({filename,data:blob});f.msg=`Saved ${filename}. Copy it onto your Kobo (steps below).`;f.msgOk=true}
-        catch(err){const c=err&&err.code;f.msgOk=false;f.msg=c==='declined'?'Download cancelled.':c==='rate_limited'?'Another download is waiting for your OK. Try again in a moment.':c==='host_unavailable'?'This app can’t save files. Open the page in a web browser to download.':'The download didn’t go through. Try again.'}
-      }
-    }catch(err){f.msg='Something went wrong while building the ebook.';f.msgOk=false}
-    render();
+function tick(b){
+  if(sel===b.id&&mode==='converting'){
+    const i=body.querySelector('.prog i');if(i)i.style.width=(b.done/b.total*100)+'%';
+    const c=body.querySelector('[data-count]');if(c)c.textContent=`Page ${b.done} of ${b.total}`;
+    const pb=body.querySelector('.prog');if(pb){pb.setAttribute('aria-valuenow',b.done);pb.setAttribute('aria-valuemax',b.total);pb.setAttribute('aria-valuetext',`Page ${b.done} of ${b.total}`)}
+    const p=Math.floor(b.done/b.total*10);if(p>lastPct&&p<10&&p>0){lastPct=p;say(`Converting, ${p*10} percent`)}
   }
-});
-$('#pickBtn').addEventListener('click',()=>$('#file').click());
-$('#file').addEventListener('change',e=>{add([...e.target.files]);e.target.value=''});
-const band=$('#band'),drop=$('#drop');
-band.addEventListener('dragover',e=>{e.preventDefault();drop.classList.add('over')});
-band.addEventListener('dragleave',e=>{if(!band.contains(e.relatedTarget))drop.classList.remove('over')});
-band.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('over');add([...(e.dataTransfer?.files||[])])});
-document.addEventListener('dragover',e=>e.preventDefault());
-document.addEventListener('drop',e=>{if(!band.contains(e.target)){e.preventDefault();add([...(e.dataTransfer?.files||[])])}});
+  const r=document.querySelector(`[data-ring="${b.id}"]`);if(r)r.style.setProperty('--p',b.total?b.done/b.total*100:0);
+}
+const cur=()=>books.find(b=>b.id===sel)||null;
+function pickNext(){const n=books.find(b=>b.status==='done')||books.find(b=>b.status!=='err')||null;sel=n?n.id:null;mode=!n?'empty':n.status==='done'?'book':'converting';view='book';chIdx=0;draw(true);syncOpts()}
 
-/* ---------- preview ---------- */
-const SAMPLE={title:'Sample',chapters:[{title:'Chapter 1',blocks:[
-  {k:'h',lvl:1,t:'Chapter 1'},
-  {k:'p',t:'On paper the page was generous: wide margins, long lines, a small and even type that a desk lamp made easy to follow. Shrunk onto a six-inch screen, the same page became a grey haze of words you had to pinch and pan to read.'},
-  {k:'p',t:'Reflowed, the text forgets the printed page. Each line ends where the screen ends, the type is whatever size suits your eyes, and turning the page is a single tap.'},
-  {k:'p',t:'Running headers, page numbers and words broken across lines are tidied away on the way through, so what is left reads like any other book in your library.'},
-  {k:'p',t:'Try the A− and A+ buttons, or tap the right side of this screen to turn the page.'}]}]};
-let view='flow',fs=16,chIdx=0,pg=0;
-try{const v=+localStorage.getItem('pdf2kobo.fs');if(v>=12&&v<=26)fs=v}catch(e){}
-const pagesEl=$('#pages'),pdfEl=$('#pdfview');
-function selFile(){return files.find(x=>x.id===selId&&x.status==='done')||null}
-function preview(){
-  const f=selFile(),book=f?f.book:SAMPLE,o=opts();
-  $('#sampleNote').hidden=!!f;
-  $('#scrTitle').textContent=f?(f.title||f.doc.title):'Sample';
-  $('#vPdf').disabled=!f;if(!f)view='flow';
-  $('#vPdf').setAttribute('aria-pressed',String(view==='pdf'));$('#vFlow').setAttribute('aria-pressed',String(view==='flow'));
-  $('#scrMode').textContent=view==='pdf'?'As PDF':'Reflowed';
-  const sel=$('#chSel');
-  sel.hidden=!f||book.chapters.length<2||view==='pdf';
-  if(chIdx>=book.chapters.length)chIdx=0;
-  sel.innerHTML=book.chapters.map((c,i)=>`<option value="${i}"${i===chIdx?' selected':''}>${esc(c.title.length>40?c.title.slice(0,39)+'…':c.title)}</option>`).join('');
-  pagesEl.hidden=view==='pdf';pdfEl.hidden=view!=='pdf';
-  if(view==='pdf'){
-    pdfEl.innerHTML='';const im=new Image();im.src=f.doc.sample.url;im.alt='The PDF page shrunk to the screen';pdfEl.appendChild(im);
-    $('#scrCh').textContent='Original page';$('#scrPg').textContent='As printed';return;
+/* ---------- drawing the device ---------- */
+const ICON='<svg viewBox="0 0 48 48" fill="none" stroke="#1A1A1A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 5h16l9 9v29H13z"/><path d="M29 5v9h9"/><path d="M25.5 21v13M20 29l5.5 5.5L31 29"/></svg>';
+function setPick(on){
+  dev.classList.toggle('pick',on);
+  if(on){dev.setAttribute('role','button');dev.tabIndex=0;dev.setAttribute('aria-label','Choose a PDF to convert');dev.removeAttribute('aria-roledescription')}
+  else{dev.setAttribute('role','region');dev.removeAttribute('tabindex');dev.setAttribute('aria-label','Ebook preview');dev.setAttribute('aria-roledescription','e-reader screen')}
+}
+function chrome(tl,tr,bl,br){$('#cTL').textContent=tl;$('#cTR').textContent=tr;$('#cBL').textContent=bl;$('#cBR').textContent=br}
+function draw(refresh){
+  const b=cur();
+  if(mode==='converting'&&b&&b.status==='done'){mode='book'}
+  setPick(mode==='empty'||mode==='error');
+  $('#ctl').hidden=$('#act').hidden=mode!=='book';
+  if(mode!=='book')closeSheets();
+  if(mode==='empty'){
+    chrome('','','','');
+    const ready=!!(window.pdfjsLib&&window.JSZip);
+    body.innerHTML=`<div class="center">${ICON}<div class="big">Drop a PDF here</div><div class="sm">or tap to choose</div></div>`;
+  }else if(mode==='error'){
+    chrome('','','','');
+    body.innerHTML=`<div class="center"><div class="big">${esc(errText)}</div><button class="inbtn" type="button" data-again>Try another file</button></div>`;
+  }else if(mode==='converting'){
+    chrome('','','','');
+    const ready=!!(window.pdfjsLib&&window.JSZip);
+    body.innerHTML=`<div class="center"><div class="big">${esc(midTrunc(b.file.name,34))}</div><div class="prog" role="progressbar" aria-label="Converting" aria-valuemin="0" aria-valuenow="${b.done}" aria-valuemax="${b.total||1}"><i style="width:${b.total?b.done/b.total*100:0}%"></i></div><div class="chrome" data-count>${ready||b.done?`Page ${b.done} of ${b.total||'…'}`:'Getting ready…'}</div><button class="inbtn" type="button" data-stop>Stop</button></div>`;
+  }else{
+    const rtl=RTL.test(b.doc.lang);
+    if(view==='orig'){
+      body.innerHTML='';const w=document.createElement('div');w.className='orig';const im=new Image();im.src=b.doc.sample.url;im.alt='Page 1 of the original PDF, shrunk to the screen width';w.append(im);body.append(w);
+      chrome(short(b.title||b.doc.title,40),'Original','As printed','');
+    }else{
+      const ch=b.book.chapters[chIdx]||{title:'',blocks:[]};
+      const flow=document.createElement('div');flow.className='flow'+(b.opts.para==='spaced'?' spaced':'');flow.style.fontSize=fs+'px';flow.dir=rtl?'rtl':'ltr';flow.lang=b.doc.lang;
+      flow.append(...ch.blocks.slice(0,500).map(x=>{let el;
+        if(x.k==='h'){el=document.createElement('h'+x.lvl);el.textContent=x.t}
+        else if(x.k==='img'){el=document.createElement('p');el.className='pic';const im=new Image();im.src=x.img.url;im.alt='';el.append(im)}
+        else{el=document.createElement('p');el.textContent=x.t}return el}));
+      const L=document.createElement('button'),R=document.createElement('button');
+      L.className='tap l';R.className='tap r';L.type=R.type='button';
+      L.setAttribute('aria-label',rtl?'Next page':'Previous page');R.setAttribute('aria-label',rtl?'Previous page':'Next page');
+      L.addEventListener('click',()=>turn(rtl?1:-1));R.addEventListener('click',()=>turn(rtl?-1:1));
+      body.replaceChildren(flow,L,R);
+      chrome(short(b.title||b.doc.title,40),'Ebook',short(ch.title,28),'');
+      pg=0;layout();
+    }
+    $('#vBook').setAttribute('aria-checked',String(view==='book'));$('#vOrig').setAttribute('aria-checked',String(view==='orig'));
+    $('#sizer').hidden=view!=='book';
   }
-  pagesEl.className='pages'+(o.para==='spaced'?' spaced':'');
-  pagesEl.style.fontSize=fs+'px';pagesEl.style.lineHeight='1.5';
-  const ch=book.chapters[chIdx]||{title:'',blocks:[]};
-  pagesEl.replaceChildren(...ch.blocks.slice(0,400).map(b=>{
-    let el;
-    if(b.k==='h'){el=document.createElement('h'+b.lvl);el.textContent=b.t}
-    else if(b.k==='img'){el=document.createElement('p');el.className='pic';const im=new Image();im.src=b.img.url;im.alt='';el.appendChild(im)}
-    else{el=document.createElement('p');el.textContent=b.t}
-    return el;
-  }));
-  $('#scrCh').textContent=ch.title.length>28?ch.title.slice(0,27)+'…':ch.title;
-  pg=0;layout();
+  if(refresh)flash();
 }
-function layout(){
-  if(view!=='flow')return;
-  const w=pagesEl.clientWidth;pagesEl.style.columnWidth=w+'px';
-  pagesEl.style.setProperty('--ph',Math.max(120,pagesEl.clientHeight-20)+'px');
-  turn(0);
+body.addEventListener('click',e=>{
+  if(e.target.closest('[data-again]')){e.stopPropagation();openPicker()}
+  if(e.target.closest('[data-stop]')){e.stopPropagation();const b=cur();if(b)b.cancel=true}
+});
+dev.addEventListener('click',e=>{if(dev.classList.contains('pick')&&!e.target.closest('button'))openPicker()});
+dev.addEventListener('keydown',e=>{if(dev.classList.contains('pick')&&e.target===dev&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openPicker()}});
+
+/* ---------- pagination ---------- */
+const flowEl=()=>body.querySelector('.flow');
+function layout(){const f=flowEl();if(!f)return;f.style.columnWidth=f.clientWidth+'px';f.style.setProperty('--ph',Math.max(120,f.clientHeight-20)+'px');turn(0,true)}
+function total(){const f=flowEl();if(!f)return 1;return Math.max(1,Math.round((f.scrollWidth+40)/(f.clientWidth+40)))}
+function turn(d,quiet){
+  const f=flowEl();if(!f)return;
+  const n=total();const was=pg;pg=Math.min(n-1,Math.max(0,pg+d));
+  const step=f.clientWidth+40;f.scrollLeft=(f.dir==='rtl'?-1:1)*pg*step;
+  $('#cBR').textContent=`Page ${pg+1} of ${n}`;
+  if(!quiet&&was!==pg)say(`Page ${pg+1} of ${n}`);
 }
-function total(){const w=pagesEl.clientWidth+40;return Math.max(1,Math.round((pagesEl.scrollWidth+40)/w))}
-function turn(d){
-  if(view!=='flow')return;
-  const n=total();pg=Math.min(n-1,Math.max(0,pg+d));
-  pagesEl.scrollLeft=pg*(pagesEl.clientWidth+40);
-  $('#scrPg').textContent=`Page ${pg+1} of ${n}`;
-}
-const ro=new ResizeObserver(()=>layout());ro.observe(pagesEl);
-$('#tapL').addEventListener('click',()=>turn(-1));$('#tapR').addEventListener('click',()=>turn(1));
+function jump(where){const f=flowEl();if(!f)return;pg=where==='end'?total()-1:0;turn(0)}
+const ro=new ResizeObserver(()=>layout());ro.observe(body);
 $('#pPrev').addEventListener('click',()=>turn(-1));$('#pNext').addEventListener('click',()=>turn(1));
-document.addEventListener('keydown',e=>{if(e.target.closest('input,select,textarea'))return;if(e.key==='ArrowRight')turn(1);if(e.key==='ArrowLeft')turn(-1)});
-const setFs=v=>{fs=Math.min(26,Math.max(12,v));try{localStorage.setItem('pdf2kobo.fs',fs)}catch(e){}const keep=pg/Math.max(1,total());pagesEl.style.fontSize=fs+'px';pg=Math.round(keep*total());turn(0)};
+const setFs=v=>{fs=Math.min(26,Math.max(12,v));try{localStorage.setItem(FSKEY,fs)}catch(e){}const f=flowEl();if(!f)return;const keep=pg/Math.max(1,total());f.style.fontSize=fs+'px';pg=Math.round(keep*total());turn(0,true)};
 $('#fMinus').addEventListener('click',()=>setFs(fs-1));$('#fPlus').addEventListener('click',()=>setFs(fs+1));
-$('#vPdf').addEventListener('click',()=>{view='pdf';preview()});$('#vFlow').addEventListener('click',()=>{view='flow';preview()});
-$('#chSel').addEventListener('change',e=>{chIdx=+e.target.value;preview()});
+function setView(v){if(view===v)return;view=v;draw(true)}
+$('#vBook').addEventListener('click',()=>setView('book'));$('#vOrig').addEventListener('click',()=>setView('orig'));
+$('#ctl').addEventListener('keydown',e=>{if(e.target.getAttribute('role')==='radio'&&(e.key==='ArrowLeft'||e.key==='ArrowRight')){e.preventDefault();e.stopPropagation();setView(view==='book'?'orig':'book');(view==='book'?$('#vBook'):$('#vOrig')).focus()}});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){if(closeSheets(true))return}
+  if(e.target.closest('input,textarea,select,.sheet,[role=radio],.shelf'))return;
+  if(mode!=='book'||view!=='book')return;
+  const rtl=flowEl()?.dir==='rtl';
+  if(e.key==='ArrowRight'){e.preventDefault();turn(rtl?-1:1)}
+  if(e.key==='ArrowLeft'){e.preventDefault();turn(rtl?1:-1)}
+  if(e.key==='Home'){e.preventDefault();jump('start')}
+  if(e.key==='End'){e.preventDefault();jump('end')}
+});
+
+/* ---------- drag and drop ---------- */
+let depth=0;
+const hasFiles=e=>[...(e.dataTransfer?.types||[])].includes('Files');
+document.addEventListener('dragenter',e=>{if(!hasFiles(e))return;e.preventDefault();depth++;dev.classList.add('over');if(mode==='empty'||mode==='error'){body.querySelector('.big')&&(body.querySelector('.big').textContent='Let go to convert')}});
+document.addEventListener('dragover',e=>{if(hasFiles(e))e.preventDefault()});
+document.addEventListener('dragleave',e=>{if(!hasFiles(e))return;if(--depth<=0){depth=0;dev.classList.remove('over');if(mode==='empty')draw(false)}});
+document.addEventListener('drop',e=>{if(!hasFiles(e))return;e.preventDefault();depth=0;dev.classList.remove('over');add([...e.dataTransfer.files])});
+
+/* ---------- shelf ---------- */
+function shelf(){
+  const el=$('#shelf');el.hidden=books.length<2;
+  if(el.hidden){el.innerHTML='';return}
+  el.innerHTML=books.map(b=>{
+    const t=b.status==='done'?(b.title||b.doc.title):b.file.name.replace(/\.pdf$/i,'');
+    const cov=b.status==='done'&&b.doc.cover?`<img src="${b.doc.cover.url}" alt="">`:b.status==='err'?'<span aria-hidden="true">!</span>':`<span class="ring" data-ring="${b.id}" style="--p:${b.total?b.done/b.total*100:0}"></span>`;
+    return `<li><button type="button" class="tile" data-id="${b.id}" aria-current="${b.id===sel}" aria-label="${esc(t)}${b.status==='work'||b.status==='wait'?', converting':b.status==='err'?', could not convert':''}"><span class="cov">${cov}</span><span class="tt">${esc(t)}</span></button><button type="button" class="rm" data-rm="${b.id}" aria-label="Remove ${esc(t)}"><span aria-hidden="true">×</span></button></li>`;
+  }).join('')+`<li class="add"><button type="button" class="tile" data-add aria-label="Add PDFs"><span class="cov" aria-hidden="true">+</span><span class="tt">Add</span></button></li>`;
+}
+function select(id){
+  const b=books.find(x=>x.id===id);if(!b)return;
+  sel=id;chIdx=0;view='book';
+  mode=b.status==='done'?'book':b.status==='err'?'error':'converting';errText=b.err||'';
+  msg('');draw(true);syncOpts();shelf();
+}
+function remove(id){
+  const i=books.findIndex(x=>x.id===id);if(i<0)return;const b=books[i];
+  if(b.status==='work'){b.cancel=true;return}
+  books.splice(i,1);clearTimeout(undo?.t);
+  undo={b,i,t:setTimeout(()=>{undo=null;if($('#msg').textContent.startsWith('Removed'))msg('')},6000)};
+  if(sel===id){sel=null;pickNext()}
+  shelf();
+  msg(`Removed ${b.title||b.file.name}.`,'',{label:'Undo',run:()=>{if(!undo)return;books.splice(Math.min(undo.i,books.length),0,undo.b);clearTimeout(undo.t);const id=undo.b.id;undo=null;msg('');select(id)}});
+}
+$('#shelf').addEventListener('click',e=>{
+  const r=e.target.closest('[data-rm]');if(r){remove(+r.dataset.rm);return}
+  if(e.target.closest('[data-add]')){openPicker();return}
+  const t=e.target.closest('.tile[data-id]');if(t)select(+t.dataset.id);
+});
+$('#shelf').addEventListener('keydown',e=>{const t=e.target.closest('.tile[data-id]');if(t&&(e.key==='Delete'||e.key==='Backspace')){e.preventDefault();remove(+t.dataset.id)}});
+
+/* ---------- options ---------- */
+const HELP={epub:'Works on any e-reader.',kepub:'Kobo’s own reader: faster pages, reading stats.'};
+function syncOpts(){
+  const b=cur();const o=b?b.opts:defaults;
+  for(const r of document.querySelectorAll('input[name=fmt]'))r.checked=r.value===o.fmt;
+  for(const r of document.querySelectorAll('input[name=para]'))r.checked=r.value===o.para;
+  $('#fmtHelp').textContent=HELP[o.fmt];
+  $('#oClean').checked=o.clean;$('#oHyph').checked=o.hyph;$('#oImg').checked=o.images;$('#oCover').checked=o.cover;
+  $('#tTitle').value=b?b.title:'';$('#tAuthor').value=b?b.author:'';
+}
+function readOpts(){return{fmt:document.querySelector('input[name=fmt]:checked')?.value||'epub',para:document.querySelector('input[name=para]:checked')?.value||'indent',clean:$('#oClean').checked,hyph:$('#oHyph').checked,images:$('#oImg').checked,cover:$('#oCover').checked}}
+$('#opts').addEventListener('change',e=>{
+  if(e.target.type==='text')return;
+  const b=cur();const o=readOpts();defaults={...o};try{localStorage.setItem(KEY,JSON.stringify(o))}catch(x){}
+  $('#fmtHelp').textContent=HELP[o.fmt];
+  if(b&&b.doc){const restructure=['clean','hyph','images'].some(k=>b.opts[k]!==o[k]);b.opts=o;if(restructure){b.book=structure(b.doc,o);if(chIdx>=b.book.chapters.length)chIdx=0}const keep=pg;draw(false);if(view==='book'){pg=Math.min(keep,total()-1);turn(0,true)}}
+});
+$('#tTitle').addEventListener('input',e=>{const b=cur();if(!b)return;b.title=e.target.value;if(mode==='book')$('#cTL').textContent=short(b.title||b.doc.title,40);shelf()});
+$('#tAuthor').addEventListener('input',e=>{const b=cur();if(b)b.author=e.target.value});
+
+/* ---------- sheets ---------- */
+let openSheet=null;
+function toggleSheet(id,btn){
+  if(openSheet&&openSheet.el.id===id){closeSheets(true);return}
+  closeSheets(false);
+  const el=$('#'+id);if(id==='opts')syncOpts();
+  el.hidden=false;btn.setAttribute('aria-expanded','true');openSheet={el,btn};
+  const mob=matchMedia('(max-width:767px)').matches;$('#scrim').hidden=!mob;el.setAttribute('aria-modal',String(mob));
+  (el.querySelector('input,summary,button:not([data-close])')||el.querySelector('button')).focus();
+}
+function closeSheets(restore){
+  if(!openSheet)return false;
+  const {el,btn}=openSheet;el.hidden=true;btn.setAttribute('aria-expanded','false');$('#scrim').hidden=true;openSheet=null;
+  if(restore)btn.focus();return true;
+}
+$('#optBtn').addEventListener('click',e=>{e.stopPropagation();toggleSheet('opts',e.currentTarget)});
+$('#howBtn').addEventListener('click',e=>{e.stopPropagation();toggleSheet('how',e.currentTarget)});
+for(const x of document.querySelectorAll('[data-close]'))x.addEventListener('click',()=>closeSheets(true));
+$('#scrim').addEventListener('click',()=>closeSheets(true));
+document.addEventListener('click',e=>{if(openSheet&&!openSheet.el.contains(e.target)&&!openSheet.btn.contains(e.target))closeSheets(false)});
+document.addEventListener('keydown',e=>{
+  if(!openSheet||e.key!=='Tab'||openSheet.el.getAttribute('aria-modal')!=='true')return;
+  const f=[...openSheet.el.querySelectorAll('button,input,summary')].filter(x=>x.offsetParent);if(!f.length)return;
+  const a=f[0],z=f[f.length-1];
+  if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus()}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}
+});
+
+/* ---------- download ---------- */
+const dlBtn=$('#dl');
+dlBtn.addEventListener('click',async()=>{
+  const b=cur();if(!b||!b.doc||dlBtn.getAttribute('aria-busy')==='true')return;
+  dlBtn.setAttribute('aria-busy','true');dlBtn.textContent='Packing…';
+  try{
+    let {blob,filename}=await buildEpub(b,b.opts);
+    const owner=names.get(filename);
+    if(owner!==undefined&&owner!==b.id){let n=2;const ext=filename.endsWith('.kepub.epub')?'.kepub.epub':'.epub',base=filename.slice(0,-ext.length);while(names.has(`${base} (${n})${ext}`)&&names.get(`${base} (${n})${ext}`)!==b.id)n++;filename=`${base} (${n})${ext}`}
+    names.set(filename,b.id);
+    const d=await dlP;
+    if(!d)msg('Open this page on claude.ai while signed in to download.','bad');
+    else{
+      try{await d.save({filename,data:blob});msg('Saved. Copy it to your Kobo.','ok',{label:'How?',run:e=>{e.stopPropagation();toggleSheet('how',$('#howBtn'))}})}
+      catch(err){const c=err&&err.code;
+        if(c==='declined')msg('Download cancelled.');
+        else if(c==='rate_limited')msg('Another download is waiting for your OK. Try again in a moment.','bad');
+        else if(c==='host_unavailable')msg('This app can’t save files. Open the page in a browser to download.','bad');
+        else msg('The download didn’t go through. Try again.','bad')}
+    }
+  }catch(err){msg('Something went wrong while building the ebook.','bad')}
+  dlBtn.removeAttribute('aria-busy');dlBtn.textContent='Download for Kobo';
+});
+
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(layout);
-render();preview();
+syncOpts();draw(false);
 }
 </script>
 </body>

@@ -18,7 +18,7 @@ Everything runs in your browser. Your PDFs are never uploaded.
 - **Two output formats:**
   - **EPUB:** works on any e-reader.
   - **Kobo EPUB (`.kepub.epub`):** opens in Kobo's own reader, which gives faster page turns and reading stats.
-- **Live preview.** A drawn e-reader shows the result, with page turns, text size, and an "As PDF" view for comparison.
+- **One-screen design.** You drop a PDF onto a drawn e-reader, and the converted book appears on its screen. You can turn pages, change the text size, and compare it with the original. Options sit behind a single link.
 
 The generated books pass [EPUBCheck](https://github.com/w3c/epubcheck) 5.1.0 with no errors.
 
@@ -54,4 +54,4 @@ Open `index.html` in a browser, drop in PDFs, and download the ebooks.
 ## Files
 
 - `index.html`: the whole app, one self-contained page.
-- `HANDOFF.md`: design spec for a simpler, calmer redesign.
+- `HANDOFF.md`: the design spec the current interface is built from.
