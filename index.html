@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PDF to Kobo</title>
+<meta name="claude:search" content="A converter that turns PDFs into reflowable EPUB or Kobo kepub ebooks so the text wraps to an e-reader screen instead of showing tiny, long lines. Drop PDFs in, preview the result on a drawn Kobo-style e-reader with page turns and font size, then download the ebook. Runs entirely in the browser, like a small Calibre or k2pdfopt alternative.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Literata:opsz,wght@7..72,400;7..72,600&family=Outfit:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1113);--ink:light-dark(#15171a,#e8eaed);--mute:light-dark(#5a6068,#9aa1a9);--line:light-dark(#e2e4e8,#2a2e34);--card:light-dark(#f4f5f7,#171a1e);--acc:light-dark(#2257e8,#6f98ff);--band:#16181b;--paper:#ebeae5;--ok:light-dark(#1a7f4b,#4cc98a);--bad:light-dark(#b42318,#ff7b6e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Outfit,Inter,sans-serif;font-weight:600;line-height:1.1;margin:0}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid #6f98ff;outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+
+/* top band */
+.band{background:var(--band);color:#eef0f3}
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:48px;align-items:center;padding:48px 20px 56px}
+.hero .title{font-size:clamp(34px,5vw,52px);line-height:1.05;color:#fff}
+.hero p.lead{font-size:18px;color:#b9bec6;margin:16px 0 28px;max-width:34em}
+.drop{border:2px dashed #4a5059;border-radius:16px;padding:28px;display:grid;gap:12px;justify-items:start;background:#1d2024;transition:border-color .15s,background .15s}
+.drop.over{border-color:#6f98ff;background:#1f2633}
+.drop strong{font-size:18px;color:#fff}
+.drop span{color:#a7adb6;font-size:15px}
+.pick{background:#6f98ff;color:#0b1020;border:0;border-radius:10px;padding:12px 20px;min-height:44px;font-weight:600}
+.pick:hover{background:#8aacff}
+.private{margin-top:14px;font-size:14px;color:#8f96a0}
+
+/* device */
+.device-col{display:grid;justify-items:center;gap:14px}
+.kobo{width:min(100%,340px);background:#0c0d0e;border-radius:26px;padding:22px 18px 30px;box-shadow:0 30px 60px rgba(0,0,0,.45),inset 0 0 0 1px #2b2e33}
+.screen{background:var(--paper);color:#1b1b1b;border-radius:4px;aspect-ratio:3/4;display:grid;grid-template-rows:auto minmax(0,1fr) auto;padding:12px 18px 8px;font-family:Literata,Georgia,serif;position:relative;user-select:none}
+.scr-top,.scr-bot{font:11px/1.4 Inter,sans-serif;color:#6b6a66;display:flex;justify-content:space-between;gap:8px;white-space:nowrap;overflow:hidden}
+.scr-top span:first-child{overflow:hidden;text-overflow:ellipsis}
+.pages{overflow:hidden;height:100%;column-gap:40px;column-fill:auto;margin:8px 0}
+.pages p{margin:0;text-indent:1.3em;hyphens:auto;text-align:justify}
+.pages.spaced p{text-indent:0;margin-bottom:.7em}
+.pages h1+p,.pages h2+p,.pages p.first{text-indent:0}
+.pages h1{font-family:Literata,Georgia,serif;font-size:1.45em;margin:.2em 0 .7em;line-height:1.2;break-after:avoid}
+.pages h2{font-family:Literata,Georgia,serif;font-size:1.15em;margin:.9em 0 .4em;line-height:1.25;break-after:avoid}
+.pages .pic{text-indent:0;text-align:center;margin:.6em 0}
+.pages .pic img{max-width:100%;max-height:var(--ph,300px)}
+.pdfview{overflow:hidden;height:100%;margin:8px -10px;display:grid;place-items:start center}
+.pdfview img{width:100%;height:auto;image-rendering:auto}
+.tap{position:absolute;top:0;bottom:0;width:40%;border:0;background:transparent}
+.tap.l{left:0}.tap.r{right:0}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;width:min(100%,380px)}
+.seg{display:inline-flex;background:#24272c;border-radius:10px;padding:3px}
+.seg button{border:0;background:transparent;color:#c9ced5;padding:8px 12px;border-radius:8px;min-height:38px;font-size:14px}
+.seg button[aria-pressed=true]{background:#eef0f3;color:#15171a}
+.seg button:disabled{opacity:.4;cursor:default}
+.ic{border:0;background:#24272c;color:#e9ecef;border-radius:10px;min-width:44px;min-height:44px;font-size:15px}
+.ctrl select{background:#24272c;border:0;border-radius:10px;min-height:44px;padding:0 10px;max-width:100%;color:#e9ecef;font-size:14px}
+.note{font-size:13px;color:#8f96a0;text-align:center}
+
+/* below */
+main.wrap{padding:44px 20px 64px}
+.grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:40px;align-items:start}
+h2.sec{font-size:26px;margin-bottom:16px}
+.empty{color:var(--mute);border:1px solid var(--line);border-radius:14px;padding:22px}
+.files{display:grid;gap:14px}
+.file{border:1px solid var(--line);border-radius:14px;padding:18px;display:grid;gap:12px;background:var(--bg)}
+.file.sel{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
+.frow{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}
+.fname{font-weight:600;overflow-wrap:anywhere}
+.fmeta{font-size:14px;color:var(--mute)}
+.fmeta b{color:var(--ink);font-weight:600}
+.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--acc);width:0;transition:width .2s}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+label.f{display:grid;gap:4px;font-size:13px;color:var(--mute)}
+label.f input{font-size:16px;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:9px 10px;min-height:44px}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:10px 16px;min-height:44px;font-weight:500}
+.btn.main{background:var(--acc);border-color:var(--acc);color:#fff}
+:root:not([data-theme=light]) .btn.main{color:light-dark(#fff,#0b1020)}
+.btn:disabled{opacity:.5;cursor:default}
+.msg{font-size:14px}
+.msg.ok{color:var(--ok)}.msg.bad{color:var(--bad)}
+.card{background:var(--card);border-radius:16px;padding:22px;display:grid;gap:18px}
+.card h3{font-size:18px}
+fieldset{border:0;margin:0;padding:0;display:grid;gap:8px}
+legend{font-weight:600;margin-bottom:6px;padding:0}
+.opt{display:flex;gap:10px;align-items:flex-start;min-height:32px;cursor:pointer}
+.opt input{width:20px;height:20px;margin:2px 0 0;accent-color:var(--acc);flex:none}
+.opt small{display:block;color:var(--mute);font-size:13px;line-height:1.4}
+.steps{display:grid;gap:14px;margin:0;padding:0;list-style:none;counter-reset:s}
+.steps li{display:grid;grid-template-columns:32px minmax(0,1fr);gap:12px;counter-increment:s}
+.steps li::before{content:counter(s);width:32px;height:32px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-weight:600;font-size:14px}
+.steps b{display:block}
+.steps span{color:var(--mute);font-size:15px}
+.howto{margin-top:40px}
+.limits{margin-top:28px;font-size:14px;color:var(--mute);max-width:70ch}
+@media(max-width:900px){.hero{grid-template-columns:minmax(0,1fr);gap:36px;padding-top:36px}.grid{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="band" id="band">
+  <div class="wrap hero">
+    <div>
+      <h1 class="title">Make any PDF readable on your Kobo</h1>
+      <p class="lead">PDFs keep their printed page, so on a Kobo the lines run long and the text is tiny. This turns them into real ebooks that wrap to your screen, so you can pick the font and size.</p>
+      <div class="drop" id="drop">
+        <strong>Drop PDFs here</strong>
+        <span>One or several. Books, articles, reports.</span>
+        <button class="pick" id="pickBtn" type="button">Choose PDFs</button>
+        <input type="file" id="file" accept="application/pdf,.pdf" multiple hidden>
+      </div>
+      <p class="private">Your files never leave this browser. Everything is converted on your own device.</p>
+    </div>
+    <div class="device-col">
+      <div class="kobo" aria-label="Preview on an e-reader screen">
+        <div class="screen" id="screen">
+          <div class="scr-top"><span id="scrTitle">Sample</span><span id="scrMode">Reflowed</span></div>
+          <div class="pages" id="pages"></div>
+          <div class="pdfview" id="pdfview" hidden></div>
+          <div class="scr-bot"><span id="scrCh"></span><span id="scrPg">Page 1 of 1</span></div>
+          <button class="tap l" id="tapL" type="button" aria-label="Previous page"></button>
+          <button class="tap r" id="tapR" type="button" aria-label="Next page"></button>
+        </div>
+      </div>
+      <div class="ctrl">
+        <div class="seg" role="group" aria-label="View">
+          <button type="button" id="vPdf" aria-pressed="false" disabled>As PDF</button>
+          <button type="button" id="vFlow" aria-pressed="true">Reflowed</button>
+        </div>
+        <div class="seg" role="group" aria-label="Text size">
+          <button type="button" id="fMinus" aria-label="Smaller text">A−</button>
+          <button type="button" id="fPlus" aria-label="Larger text">A+</button>
+        </div>
+        <button class="ic" id="pPrev" type="button" aria-label="Previous page">‹</button>
+        <button class="ic" id="pNext" type="button" aria-label="Next page">›</button>
+        <select id="chSel" aria-label="Chapter" hidden></select>
+      </div>
+      <p class="note" id="sampleNote">Sample text. Drop a PDF to see yours.</p>
+    </div>
+  </div>
+</div>
+
+<main class="wrap">
+  <div class="grid">
+    <section>
+      <h2 class="sec">Your books</h2>
+      <div class="empty" id="empty">No PDFs yet. Each one you add shows up here with a preview and a download button.</div>
+      <div class="files" id="files"></div>
+      <p class="msg bad" id="dlNote" hidden></p>
+    </section>
+    <aside class="card" id="settings">
+      <h3>Settings</h3>
+      <fieldset>
+        <legend>Ebook format</legend>
+        <label class="opt"><input type="radio" name="fmt" value="epub" checked><span>EPUB<small>Works on every Kobo and most other e-readers.</small></span></label>
+        <label class="opt"><input type="radio" name="fmt" value="kepub"><span>Kobo EPUB (.kepub.epub)<small>Uses Kobo's own reader: faster page turns, reading stats, time left in chapter.</small></span></label>
+      </fieldset>
+      <fieldset>
+        <legend>Paragraphs</legend>
+        <label class="opt"><input type="radio" name="para" value="indent" checked><span>Indented, like a printed book</span></label>
+        <label class="opt"><input type="radio" name="para" value="spaced"><span>Space between paragraphs</span></label>
+      </fieldset>
+      <fieldset>
+        <legend>Clean-up</legend>
+        <label class="opt"><input type="checkbox" id="oClean" checked><span>Remove page numbers and running headers</span></label>
+        <label class="opt"><input type="checkbox" id="oHyph" checked><span>Rejoin words split across lines<small>"manu- script" becomes "manuscript".</small></span></label>
+        <label class="opt"><input type="checkbox" id="oImg" checked><span>Keep picture-only pages as images<small>Scans, diagrams and full-page figures.</small></span></label>
+        <label class="opt"><input type="checkbox" id="oCover" checked><span>Use the first page as the cover</span></label>
+      </fieldset>
+    </aside>
+  </div>
+
+  <section class="howto">
+    <h2 class="sec">Getting it onto your Kobo</h2>
+    <ol class="steps">
+      <li><div><b>Plug the Kobo into your computer with its USB cable</b><span>Tap Connect on the Kobo's screen. It shows up as a drive called KOBOeReader.</span></div></li>
+      <li><div><b>Drag the downloaded ebook onto that drive</b><span>Anywhere on it works. Then eject the drive and unplug.</span></div></li>
+      <li><div><b>Find it in My Books</b><span>The Kobo adds it after a few seconds. Change the font, size and margins from the Aa menu while reading.</span></div></li>
+    </ol>
+    <p class="limits">Works best on PDFs that are mostly text. Tables and equations come through as plain text. Pages that are only a picture, such as scans, are kept as images that you can't resize or reflow. For papers full of equations or two-column layouts that come out jumbled, KOReader's built-in reflow on the device handles them better.</p>
+  </section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LIG={'ﬀ':'ff','ﬁ':'fi','ﬂ':'fl','ﬃ':'ffi','ﬄ':'ffl','ﬅ':'st','ﬆ':'st'};
+const clean=t=>t.replace(/[ﬀ-ﬆ]/g,c=>LIG[c]).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g,'').replace(/\s+/g,' ').trim();
+
+/* ---------- settings ---------- */
+const KEY='pdf2kobo.opts';
+let saved={};try{saved=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
+const opts=()=>({fmt:document.querySelector('input[name=fmt]:checked').value,para:document.querySelector('input[name=para]:checked').value,clean:$('#oClean').checked,hyph:$('#oHyph').checked,images:$('#oImg').checked,cover:$('#oCover').checked});
+if(saved.fmt){const r=document.querySelector(`input[name=fmt][value="${saved.fmt==='kepub'?'kepub':'epub'}"]`);if(r)r.checked=true}
+if(saved.para){const r=document.querySelector(`input[name=para][value="${saved.para==='spaced'?'spaced':'indent'}"]`);if(r)r.checked=true}
+for(const [id,k] of [['oClean','clean'],['oHyph','hyph'],['oImg','images'],['oCover','cover']]) if(typeof saved[k]==='boolean') $('#'+id).checked=saved[k];
+$('#settings').addEventListener('change',()=>{try{localStorage.setItem(KEY,JSON.stringify(opts()))}catch(e){}for(const f of files) if(f.doc) f.book=structure(f.doc,opts());render();preview()});
+
+/* ---------- PDF parsing ---------- */
+let pdfjsReady=false;
+function libsOk(){return !!(window.pdfjsLib&&window.JSZip)}
+async function snap(page,width){
+  const v1=page.getViewport({scale:1});
+  const vp=page.getViewport({scale:width/v1.width});
+  const c=document.createElement('canvas');c.width=Math.round(vp.width);c.height=Math.round(vp.height);
+  const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);
+  await page.render({canvasContext:ctx,viewport:vp}).promise;
+  const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',0.82));
+  return {blob,url:URL.createObjectURL(blob),w:c.width,h:c.height};
+}
+function toLines(items,vp){
+  const out=[];let L=null;
+  for(const it of items){
+    if(typeof it.str!=='string') continue;
+    const s=it.str;
+    if(!s.trim()){if(L&&s)L.sp=true;continue}
+    const tr=it.transform;
+    const [x,y]=vp.convertToViewportPoint(tr[4],tr[5]);
+    const sz=Math.hypot(tr[2],tr[3])||it.height||10;
+    const ref=L?Math.max(sz,L.s):sz;
+    const nl=!L||Math.abs(y-L.y)>ref*0.6||x<L.x1-ref*1.5||x>L.x1+ref*10;
+    if(nl){L={t:'',x0:x,x1:x,y,s:sz,n:0,sp:false};out.push(L)}
+    else if(L.sp||x-L.x1>sz*0.12){if(!/\s$/.test(L.t)&&!/^\s/.test(s))L.t+=' '}
+    L.sp=!!it.hasEOL;
+    L.t+=s;L.x1=Math.max(L.x1,x+(it.width||0));
+    L.s=(L.s*L.n+sz*s.length)/(L.n+s.length);L.n+=s.length;
+  }
+  for(const l of out){l.t=clean(l.t)}
+  return out.filter(l=>l.t);
+}
+async function parse(f,onp){
+  const data=new Uint8Array(await f.file.arrayBuffer());
+  const pdf=await pdfjsLib.getDocument({data,isEvalSupported:false,useSystemFonts:true}).promise;
+  let info={};try{info=(await pdf.getMetadata()).info||{}}catch(e){}
+  const pages=[];let cover=null,sample=null;
+  for(let i=1;i<=pdf.numPages;i++){
+    const pg=await pdf.getPage(i);const vp=pg.getViewport({scale:1});
+    const tc=await pg.getTextContent();
+    const lines=toLines(tc.items,vp);
+    const chars=lines.reduce((a,l)=>a+l.t.length,0);
+    const P={w:vp.width,h:vp.height,lines,img:null,chars};
+    if(i===1) cover=await snap(pg,1264);
+    if(chars<40) P.img=i===1?cover:await snap(pg,1264);
+    if(!sample&&chars>=600) sample=i===1?cover:await snap(pg,1000);
+    pages.push(P);pg.cleanup();onp(i/pdf.numPages);
+  }
+  await pdf.destroy();
+  let title=clean(String(info.Title||'')).replace(/^Microsoft (Word|PowerPoint) - /i,'').replace(/\.(docx?|pptx?|pdf)$/i,'');
+  const base=f.file.name.replace(/\.pdf$/i,'').replace(/[_]+/g,' ').trim()||'Untitled';
+  if(!title||title.length<2||/^untitled$/i.test(title)) title=base;
+  const lang=/^[a-z]{2,3}(-[a-z0-9]{1,8})*$/i.test(String(info.Language||''))?String(info.Language):'en';
+  return {title,author:clean(String(info.Author||'')),lang,pages,cover,sample:sample||cover,n:pdf.numPages};
+}
+
+/* ---------- structure: lines -> paragraphs & headings ---------- */
+const keyOf=t=>t.toLowerCase().replace(/\d+/g,'#').replace(/\s+/g,' ').trim();
+const isPageNo=t=>t.length<16&&/^(page\s*)?(\d+|[ivxlc]{1,7})(\s*(of|\/)\s*\d+)?$/i.test(t);
+const pct=(a,p)=>{if(!a.length)return 0;const s=[...a].sort((x,y)=>x-y);return s[Math.min(s.length-1,Math.floor(p*(s.length-1)))]};
+function structure(doc,o){
+  const pages=doc.pages,N=pages.length;
+  const hist=new Map();
+  for(const p of pages) for(const l of p.lines){const k=Math.round(l.s*2)/2;hist.set(k,(hist.get(k)||0)+l.t.length)}
+  const body=[...hist].sort((a,b)=>b[1]-a[1])[0]?.[0]||10;
+  const margin=(p,l)=>l.y<p.h*0.1||l.y>p.h*0.92;
+  const drop=new Set();
+  if(o.clean){
+    const cnt=new Map();
+    pages.forEach((p,pi)=>p.lines.forEach(l=>{if(margin(p,l)){const k=keyOf(l.t);if(!cnt.has(k))cnt.set(k,new Set());cnt.get(k).add(pi)}}));
+    for(const p of pages) for(const l of p.lines) if(margin(p,l)&&(isPageNo(l.t)||(N>=3&&cnt.get(keyOf(l.t)).size>=Math.max(3,N*0.25)))) drop.add(l);
+  }
+  const isBody=l=>Math.abs(l.s-body)<=body*0.15;
+  // typical line gap
+  const gaps=[];
+  for(const p of pages){const b=p.lines.filter(isBody);for(let i=1;i<b.length;i++){const d=b[i].y-b[i-1].y;if(d>body*0.5&&d<body*3)gaps.push(d)}}
+  const gap=pct(gaps,0.5)||body*1.25;
+  const blocks=[];let cur=null,prev=null;const wpl=[];
+  pages.forEach((p,pi)=>{
+    if(p.img&&o.images){blocks.push({k:'img',img:p.img});cur=null;prev=null;return}
+    const ls=p.lines.filter(l=>!drop.has(l));
+    const bl=ls.filter(isBody);
+    const col=l=>{const same=ls.filter(b=>Math.abs(b.s-l.s)<=l.s*0.12);const near=same.filter(b=>Math.abs(b.x0-l.x0)<p.w*0.15);if(near.length<3)return{left:l.x0,right:Math.max(l.x1,pct((bl.length?bl:same).map(b=>b.x1),0.9)),hang:false};const left=pct(near.map(b=>b.x0),0.1);return{left,right:pct(near.map(b=>b.x1),0.9),hang:near.filter(b=>b.x0>left+body*0.8).length>near.length*0.35}};
+    for(const l of ls){
+      const lvl=l.s>=body*1.6?1:l.s>=body*1.18?2:0;
+      if(lvl&&l.t.length<120&&l.t.split(' ').length<=16){
+        const last=blocks[blocks.length-1];
+        if(last&&last.k==='h'&&last.lvl===lvl&&prev&&prev.pi===pi&&prev.h&&Math.abs(l.y-prev.y)<l.s*2) last.t+=' '+l.t;
+        else blocks.push({k:'h',lvl,t:l.t});
+        cur=null;prev={y:l.y,pi,h:true};continue;
+      }
+      const c=col(l);
+      if(isBody(l)&&l.x1>c.right-body*2) wpl.push(l.t.split(' ').length);
+      let brk=!cur;
+      if(!brk){
+        if(prev.pi===pi){const dy=l.y-prev.y;if(dy>gap*1.45&&dy<p.h*0.5)brk=true}
+        if(c.hang){if(l.x0<c.left+body*0.4)brk=true}
+        else if(l.x0>c.left+body*0.8&&l.x0<c.left+body*6)brk=true;
+        if(!c.hang&&prev.x1<prev.right-body*2.5&&/[.!?:;"”’)\]]$/.test(prev.t))brk=true;
+      }
+      if(brk){cur={k:'p',t:l.t};blocks.push(cur)}
+      else cur.t=join(cur.t,l.t,o.hyph);
+      prev={y:l.y,pi,x0:l.x0,x1:l.x1,right:c.right,t:l.t,h:false};
+    }
+  });
+  for(const b of blocks) if(b.k==='h'&&b.t.split(' ').length>20){b.k='p';delete b.lvl}
+  const chapters=chapterize(blocks,doc.title);
+  return {blocks,chapters,wpl:wpl.length?Math.round(pct(wpl,0.5)):0};
+}
+function join(a,b,hyph){
+  if(a.endsWith('\u00AD'))return a.slice(0,-1)+b;
+  if(hyph&&/[A-Za-zÀ-ɏ]-$/.test(a)&&/^[a-zß-ɏ]/.test(b))return a.slice(0,-1)+b;
+  if(/\S-$/.test(a))return a+b;
+  return a+' '+b;
+}
+function chapterize(blocks,title){
+  const h1=blocks.filter(b=>b.k==='h'&&b.lvl===1).length,h2=blocks.filter(b=>b.k==='h'&&b.lvl===2).length;
+  const lvl=h1>=2?1:(h1+h2)>=2?2:0;
+  const chs=[];let c=null,words=0;
+  for(const b of blocks){
+    if(lvl&&b.k==='h'&&b.lvl<=lvl){c={title:b.t,blocks:[b]};chs.push(c);words=0;continue}
+    if(!c||(!lvl&&words>4000&&b.k==='p')){c={title:lvl?title:`Part ${chs.length+1}`,blocks:[]};chs.push(c);words=0}
+    c.blocks.push(b);if(b.t)words+=b.t.split(' ').length;
+  }
+  if(chs.length===1&&!lvl)chs[0].title=title;
+  return chs.filter(c=>c.blocks.length);
+}
+
+/* ---------- EPUB packaging ---------- */
+const sentences=t=>t.split(/(?<=[.!?]["”’)\]]?)\s+(?=\S)/);
+async function buildEpub(f,o){
+  const doc=f.doc,book=structure(doc,o),kepub=o.fmt==='kepub';
+  const title=f.title.trim()||doc.title,author=f.author.trim(),lang=doc.lang;
+  const uid='urn:uuid:'+(crypto.randomUUID?crypto.randomUUID():Date.now().toString(16)+Math.random().toString(16).slice(2));
+  const z=new JSZip();
+  z.file('mimetype','application/epub+zip',{compression:'STORE'});
+  z.file('META-INF/container.xml','<?xml version="1.0" encoding="UTF-8"?>\n<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>');
+  const css=(o.para==='spaced'?'p{margin:0 0 .8em;text-indent:0}':'p{margin:0;text-indent:1.3em}\nh1+p,h2+p,p.first{text-indent:0}')+
+    '\nh1{font-size:1.5em;margin:1em 0 .6em;line-height:1.2}\nh2{font-size:1.2em;margin:1em 0 .4em;line-height:1.25}\n.pic{text-indent:0;text-align:center;margin:1em 0}\n.pic img{max-width:100%}\n.cover{margin:0;padding:0;text-align:center;text-indent:0}\n.cover img{max-width:100%;max-height:100%}';
+  z.file('OEBPS/style.css',css);
+  const page=(t,body)=>`<?xml version="1.0" encoding="utf-8"?>\n<!DOCTYPE html>\n<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" xml:lang="${lang}" lang="${lang}">\n<head><meta charset="utf-8"/><title>${esc(t)}</title><link rel="stylesheet" type="text/css" href="style.css"/></head>\n<body>${kepub?'<div id="book-columns"><div id="book-inner">':''}\n${body}\n${kepub?'</div></div>':''}</body>\n</html>`;
+  const man=[],spine=[],imgs=new Map();
+  let span=0;
+  const kt=(t)=>{if(!kepub)return esc(t);span++;return sentences(t).map((s,i)=>`<span class="koboSpan" id="kobo.${span}.${i+1}">${esc(s)}</span>`).join(' ')};
+  if(o.cover&&doc.cover){
+    z.file('OEBPS/img/cover.jpg',doc.cover.blob);
+    man.push('<item id="cover-img" href="img/cover.jpg" media-type="image/jpeg" properties="cover-image"/>');
+    man.push('<item id="cover" href="cover.xhtml" media-type="application/xhtml+xml"/>');
+    z.file('OEBPS/cover.xhtml',page(title,`<p class="cover">${kepub?'<span class="koboSpan" id="kobo.0.1">':''}<img src="img/cover.jpg" alt="${esc(title)}"/>${kepub?'</span>':''}</p>`));
+    spine.push('<itemref idref="cover"/>');
+  }
+  book.chapters.forEach((ch,ci)=>{
+    span=0;
+    const html=ch.blocks.map(b=>{
+      if(b.k==='h')return `<h${b.lvl}>${kt(b.t)}</h${b.lvl}>`;
+      if(b.k==='img'){
+        let name=imgs.get(b.img);if(!name){name=`img/p${imgs.size+1}.jpg`;imgs.set(b.img,name);z.file('OEBPS/'+name,b.img.blob);man.push(`<item id="im${imgs.size}" href="${name}" media-type="image/jpeg"/>`)}
+        span++;return `<p class="pic">${kepub?`<span class="koboSpan" id="kobo.${span}.1">`:''}<img src="${name}" alt=""/>${kepub?'</span>':''}</p>`;
+      }
+      return `<p>${kt(b.t)}</p>`;
+    }).join('\n');
+    const fn=`c${ci+1}.xhtml`;
+    z.file('OEBPS/'+fn,page(ch.title,html));
+    man.push(`<item id="c${ci+1}" href="${fn}" media-type="application/xhtml+xml"/>`);
+    spine.push(`<itemref idref="c${ci+1}"/>`);
+  });
+  const toc=book.chapters.map((c,i)=>`<li><a href="c${i+1}.xhtml">${esc(c.title)}</a></li>`).join('');
+  z.file('OEBPS/nav.xhtml',`<?xml version="1.0" encoding="utf-8"?>\n<!DOCTYPE html>\n<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" xml:lang="${lang}" lang="${lang}"><head><meta charset="utf-8"/><title>Contents</title></head><body><nav epub:type="toc" id="toc"><h1>Contents</h1><ol>${toc}</ol></nav></body></html>`);
+  const nav=book.chapters.map((c,i)=>`<navPoint id="n${i+1}" playOrder="${i+1}"><navLabel><text>${esc(c.title)}</text></navLabel><content src="c${i+1}.xhtml"/></navPoint>`).join('');
+  z.file('OEBPS/toc.ncx',`<?xml version="1.0" encoding="UTF-8"?>\n<ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1"><head><meta name="dtb:uid" content="${uid}"/><meta name="dtb:depth" content="1"/><meta name="dtb:totalPageCount" content="0"/><meta name="dtb:maxPageNumber" content="0"/></head><docTitle><text>${esc(title)}</text></docTitle><navMap>${nav}</navMap></ncx>`);
+  const modified=new Date().toISOString().replace(/\.\d+Z$/,'Z');
+  z.file('OEBPS/content.opf',`<?xml version="1.0" encoding="UTF-8"?>\n<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="bookid" xml:lang="${lang}">\n<metadata xmlns:dc="http://purl.org/dc/elements/1.1/">\n<dc:identifier id="bookid">${uid}</dc:identifier>\n<dc:title>${esc(title)}</dc:title>\n${author?`<dc:creator>${esc(author)}</dc:creator>\n`:''}<dc:language>${lang}</dc:language>\n<meta property="dcterms:modified">${modified}</meta>\n${o.cover&&doc.cover?'<meta name="cover" content="cover-img"/>\n':''}</metadata>\n<manifest>\n<item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>\n<item id="ncx" href="toc.ncx" media-type="application/x-dtbncx+xml"/>\n<item id="css" href="style.css" media-type="text/css"/>\n${man.join('\n')}\n</manifest>\n<spine toc="ncx">\n${spine.join('\n')}\n</spine>\n</package>`);
+  const blob=await z.generateAsync({type:'blob',mimeType:'application/epub+zip',compression:'DEFLATE',compressionOptions:{level:6}});
+  const safe=title.replace(/[\\/:*?"<>|\u0000-\u001F]+/g,'').replace(/\s+/g,' ').trim().slice(0,120)||'book';
+  return {blob,filename:safe+(kepub?'.kepub.epub':'.epub')};
+}
+
+
+/* ---------- file list ---------- */
+const files=[];let selId=null,busy=false,uid=0;
+const dlP=(window.claude&&typeof window.claude.use==='function'?window.claude.use('downloads'):Promise.resolve(null)).catch(()=>null);
+function add(list){
+  for(const file of list){
+    if(!/\.pdf$/i.test(file.name)&&file.type!=='application/pdf')continue;
+    files.push({id:++uid,file,status:'wait',prog:0,doc:null,book:null,title:'',author:'',msg:'',msgOk:false});
+  }
+  render();run();
+}
+async function run(){
+  if(busy)return;
+  const f=files.find(x=>x.status==='wait');if(!f)return;
+  if(!libsOk()){f.status='err';f.msg='The converter could not load. Check your connection and reload the page.';render();return}
+  busy=true;f.status='work';render();
+  try{
+    f.doc=await parse(f,p=>{f.prog=p;const b=document.querySelector(`[data-bar="${f.id}"]`);if(b)b.style.width=Math.round(p*100)+'%'});
+    f.title=f.doc.title;f.author=f.doc.author;f.book=structure(f.doc,opts());f.status='done';
+    if(!selId||!files.some(x=>x.id===selId&&x.status==='done'))selId=f.id,chIdx=0,view='flow';
+  }catch(e){
+    f.status='err';f.msg=e&&e.name==='PasswordException'?'This PDF is password-protected. Remove the password and try again.':'Could not read this PDF. It may be damaged or not a real PDF.';
+  }
+  busy=false;render();preview();run();
+}
+function render(){
+  $('#empty').hidden=files.length>0;
+  $('#files').innerHTML=files.map(f=>{
+    const words=f.book?f.book.blocks.reduce((a,b)=>a+(b.t?b.t.split(' ').length:0),0):0;
+    const meta=f.status==='done'?`${f.doc.n} pages · ${words.toLocaleString()} words · ${f.book.chapters.length} chapter${f.book.chapters.length===1?'':'s'}${f.book.wpl?` · <b>${f.book.wpl} words a line</b> in the PDF`:''}`:f.status==='work'?'Reading pages…':f.status==='wait'?'Waiting…':'';
+    return `<div class="file${f.id===selId?' sel':''}" data-id="${f.id}">
+      <div class="frow"><div><div class="fname">${esc(f.file.name)}</div><div class="fmeta">${meta}</div></div>
+      ${f.status==='done'?`<div class="acts"><button class="btn" type="button" data-act="view">Preview</button><button class="btn main" type="button" data-act="dl">Download ebook</button><button class="btn" type="button" data-act="rm" aria-label="Remove ${esc(f.file.name)}">Remove</button></div>`:f.status==='err'?`<div class="acts"><button class="btn" type="button" data-act="rm">Remove</button></div>`:''}</div>
+      ${f.status==='work'||f.status==='wait'?`<div class="bar"><i data-bar="${f.id}" style="width:${Math.round(f.prog*100)}%"></i></div>`:''}
+      ${f.status==='done'?`<div class="fields"><label class="f">Title<input data-k="title" value="${esc(f.title)}"></label><label class="f">Author<input data-k="author" value="${esc(f.author)}" placeholder="Unknown"></label></div>`:''}
+      ${f.msg?`<div class="msg ${f.msgOk?'ok':'bad'}">${esc(f.msg)}</div>`:''}
+    </div>`}).join('');
+}
+$('#files').addEventListener('input',e=>{const k=e.target.dataset.k;if(!k)return;const f=files.find(x=>x.id===+e.target.closest('.file').dataset.id);if(f){f[k]=e.target.value;if(f.id===selId&&k==='title')$('#scrTitle').textContent=f.title}});
+$('#files').addEventListener('click',async e=>{
+  const b=e.target.closest('button[data-act]');if(!b)return;
+  const f=files.find(x=>x.id===+b.closest('.file').dataset.id);if(!f)return;
+  const act=b.dataset.act;
+  if(act==='view'){selId=f.id;chIdx=0;render();preview();$('#band').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}
+  if(act==='rm'){files.splice(files.indexOf(f),1);if(selId===f.id){selId=files.find(x=>x.status==='done')?.id||null;chIdx=0}render();preview()}
+  if(act==='dl'){
+    b.disabled=true;b.textContent='Packing…';
+    try{
+      const {blob,filename}=await buildEpub(f,opts());
+      const d=await dlP;
+      if(!d){f.msg='Downloading works when you open this page on claude.ai while signed in.';f.msgOk=false}
+      else{
+        try{await d.save({filename,data:blob});f.msg=`Saved ${filename}. Copy it onto your Kobo (steps below).`;f.msgOk=true}
+        catch(err){const c=err&&err.code;f.msgOk=false;f.msg=c==='declined'?'Download cancelled.':c==='rate_limited'?'Another download is waiting for your OK. Try again in a moment.':c==='host_unavailable'?'This app can’t save files. Open the page in a web browser to download.':'The download didn’t go through. Try again.'}
+      }
+    }catch(err){f.msg='Something went wrong while building the ebook.';f.msgOk=false}
+    render();
+  }
+});
+$('#pickBtn').addEventListener('click',()=>$('#file').click());
+$('#file').addEventListener('change',e=>{add([...e.target.files]);e.target.value=''});
+const band=$('#band'),drop=$('#drop');
+band.addEventListener('dragover',e=>{e.preventDefault();drop.classList.add('over')});
+band.addEventListener('dragleave',e=>{if(!band.contains(e.relatedTarget))drop.classList.remove('over')});
+band.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('over');add([...(e.dataTransfer?.files||[])])});
+document.addEventListener('dragover',e=>e.preventDefault());
+document.addEventListener('drop',e=>{if(!band.contains(e.target)){e.preventDefault();add([...(e.dataTransfer?.files||[])])}});
+
+/* ---------- preview ---------- */
+const SAMPLE={title:'Sample',chapters:[{title:'Chapter 1',blocks:[
+  {k:'h',lvl:1,t:'Chapter 1'},
+  {k:'p',t:'On paper the page was generous: wide margins, long lines, a small and even type that a desk lamp made easy to follow. Shrunk onto a six-inch screen, the same page became a grey haze of words you had to pinch and pan to read.'},
+  {k:'p',t:'Reflowed, the text forgets the printed page. Each line ends where the screen ends, the type is whatever size suits your eyes, and turning the page is a single tap.'},
+  {k:'p',t:'Running headers, page numbers and words broken across lines are tidied away on the way through, so what is left reads like any other book in your library.'},
+  {k:'p',t:'Try the A− and A+ buttons, or tap the right side of this screen to turn the page.'}]}]};
+let view='flow',fs=16,chIdx=0,pg=0;
+try{const v=+localStorage.getItem('pdf2kobo.fs');if(v>=12&&v<=26)fs=v}catch(e){}
+const pagesEl=$('#pages'),pdfEl=$('#pdfview');
+function selFile(){return files.find(x=>x.id===selId&&x.status==='done')||null}
+function preview(){
+  const f=selFile(),book=f?f.book:SAMPLE,o=opts();
+  $('#sampleNote').hidden=!!f;
+  $('#scrTitle').textContent=f?(f.title||f.doc.title):'Sample';
+  $('#vPdf').disabled=!f;if(!f)view='flow';
+  $('#vPdf').setAttribute('aria-pressed',String(view==='pdf'));$('#vFlow').setAttribute('aria-pressed',String(view==='flow'));
+  $('#scrMode').textContent=view==='pdf'?'As PDF':'Reflowed';
+  const sel=$('#chSel');
+  sel.hidden=!f||book.chapters.length<2||view==='pdf';
+  if(chIdx>=book.chapters.length)chIdx=0;
+  sel.innerHTML=book.chapters.map((c,i)=>`<option value="${i}"${i===chIdx?' selected':''}>${esc(c.title.length>40?c.title.slice(0,39)+'…':c.title)}</option>`).join('');
+  pagesEl.hidden=view==='pdf';pdfEl.hidden=view!=='pdf';
+  if(view==='pdf'){
+    pdfEl.innerHTML='';const im=new Image();im.src=f.doc.sample.url;im.alt='The PDF page shrunk to the screen';pdfEl.appendChild(im);
+    $('#scrCh').textContent='Original page';$('#scrPg').textContent='As printed';return;
+  }
+  pagesEl.className='pages'+(o.para==='spaced'?' spaced':'');
+  pagesEl.style.fontSize=fs+'px';pagesEl.style.lineHeight='1.5';
+  const ch=book.chapters[chIdx]||{title:'',blocks:[]};
+  pagesEl.replaceChildren(...ch.blocks.slice(0,400).map(b=>{
+    let el;
+    if(b.k==='h'){el=document.createElement('h'+b.lvl);el.textContent=b.t}
+    else if(b.k==='img'){el=document.createElement('p');el.className='pic';const im=new Image();im.src=b.img.url;im.alt='';el.appendChild(im)}
+    else{el=document.createElement('p');el.textContent=b.t}
+    return el;
+  }));
+  $('#scrCh').textContent=ch.title.length>28?ch.title.slice(0,27)+'…':ch.title;
+  pg=0;layout();
+}
+function layout(){
+  if(view!=='flow')return;
+  const w=pagesEl.clientWidth;pagesEl.style.columnWidth=w+'px';
+  pagesEl.style.setProperty('--ph',Math.max(120,pagesEl.clientHeight-20)+'px');
+  turn(0);
+}
+function total(){const w=pagesEl.clientWidth+40;return Math.max(1,Math.round((pagesEl.scrollWidth+40)/w))}
+function turn(d){
+  if(view!=='flow')return;
+  const n=total();pg=Math.min(n-1,Math.max(0,pg+d));
+  pagesEl.scrollLeft=pg*(pagesEl.clientWidth+40);
+  $('#scrPg').textContent=`Page ${pg+1} of ${n}`;
+}
+const ro=new ResizeObserver(()=>layout());ro.observe(pagesEl);
+$('#tapL').addEventListener('click',()=>turn(-1));$('#tapR').addEventListener('click',()=>turn(1));
+$('#pPrev').addEventListener('click',()=>turn(-1));$('#pNext').addEventListener('click',()=>turn(1));
+document.addEventListener('keydown',e=>{if(e.target.closest('input,select,textarea'))return;if(e.key==='ArrowRight')turn(1);if(e.key==='ArrowLeft')turn(-1)});
+const setFs=v=>{fs=Math.min(26,Math.max(12,v));try{localStorage.setItem('pdf2kobo.fs',fs)}catch(e){}const keep=pg/Math.max(1,total());pagesEl.style.fontSize=fs+'px';pg=Math.round(keep*total());turn(0)};
+$('#fMinus').addEventListener('click',()=>setFs(fs-1));$('#fPlus').addEventListener('click',()=>setFs(fs+1));
+$('#vPdf').addEventListener('click',()=>{view='pdf';preview()});$('#vFlow').addEventListener('click',()=>{view='flow';preview()});
+$('#chSel').addEventListener('change',e=>{chIdx=+e.target.value;preview()});
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(layout);
+render();preview();
+}
+</script>
+</body>
+</html>
