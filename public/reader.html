@@ -40,7 +40,7 @@ button,input{font-family:inherit;font-size:20px}
 </div>
 <div class="codebox">
   <label for="code">Have a code?</label>
-  <input class="code" id="code" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false">
+  <input class="code" id="code" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false">
   <button class="btn" id="go">Get book</button>
   <p class="err hide" id="err"></p>
 </div>
@@ -97,7 +97,7 @@ button,input{font-family:inherit;font-size:20px}
   function byCode(){
     var c=el('code').value.toUpperCase().replace(/[^A-Z0-9]/g,'');
     el('err').className='err hide';
-    if(c.length!==6){el('err').innerHTML='Codes are 6 letters or numbers.';el('err').className='err';return}
+    if(c.length!==5){el('err').innerHTML='Codes are 5 letters or numbers.';el('err').className='err';return}
     get('/api/inbox?code='+c,function(s,j){
       if(s===200&&j){stop();show(j.books,true);window.scrollTo(0,0)}
       else{el('err').innerHTML=(j&&j.error)||'Couldn’t check that code. Try again.';el('err').className='err'}
@@ -105,7 +105,7 @@ button,input{font-family:inherit;font-size:20px}
   }
   el('go').onclick=byCode;
   el('code').onkeydown=function(e){if((e||window.event).keyCode===13)byCode()};
-  var q=/[?&]code=([A-Za-z0-9]{6})/.exec(location.search);
+  var q=/[?&]code=([A-Za-z0-9]{5})/.exec(location.search);
   if(q){el('code').value=q[1].toUpperCase();byCode()}
   // A phone may reach us over IPv6 while this e-reader uses IPv4, so get a signed note of our IPv4 too.
   else get('/api/config',function(s,c){

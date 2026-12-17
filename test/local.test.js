@@ -30,8 +30,8 @@ async function sendBook(headers, extra = {}) {
 
 test('codes are 6 characters from the unambiguous alphabet', async () => {
   const code = await sendBook({ 'x-real-ip': '198.51.100.1' });
-  assert.match(code, /^[A-HJ-NP-Z2-9]{6}$/);
-  assert.equal(store.CODE_LEN, 6);
+  assert.match(code, /^[A-HJ-NP-Z2-9]{5}$/);
+  assert.equal(store.CODE_LEN, 5);
 });
 
 test('a code finds its book; a wrong or short code does not', async () => {
@@ -142,7 +142,7 @@ test('several books share one code, and each link is checked', async () => {
   const books = [1, 2, 3].map((n) => ({ url: url(n), format: 'epub', title: `Book ${n}`, name: `book${n}.epub` }));
   const r = await call(send, { method: 'POST', headers: { 'x-real-ip': '198.51.100.20' }, body: { books } });
   assert.equal(r.status, 200);
-  assert.match(r.json.code, /^[A-HJ-NP-Z2-9]{6}$/);
+  assert.match(r.json.code, /^[A-HJ-NP-Z2-9]{5}$/);
   assert.equal((await call(inbox, { query: { code: r.json.code } })).json.books.length, 3);
   // one bad link spoils the whole batch
   const bad = [...books, { url: 'https://evil.example/x.epub', format: 'epub' }];

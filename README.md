@@ -16,7 +16,7 @@ PDFs keep their printed page layout, so on an e-reader you get long lines of tin
 
 **Your PDFs:** every PDF you add is kept in that browser (the last 30), with when it was sent and to which device. Tap one to open it again, or tick a few to send them again. Nothing about this list leaves the device.
 
-There is no account and no pairing step. The e-reader shows the books sent from the **same Wi-Fi** in the last hour. If the phone and e-reader are on different networks (say the phone is on cellular), every send also gets a 6-character code you can type on the e-reader instead. Codes work for an hour.
+There is no account and no pairing step. The e-reader shows the books sent from the **same Wi-Fi** in the last hour. If the phone and e-reader are on different networks (say the phone is on cellular), every send also gets a 5-character code you can type on the e-reader instead. Codes work for an hour.
 
 ## What it makes
 
