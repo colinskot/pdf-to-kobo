@@ -8,6 +8,7 @@ import { call } from './helpers.js';
 
 delete process.env.BLOB_READ_WRITE_TOKEN;
 process.env.NETWORK_SALT = 'test-secret';
+process.env.IPV4_HOST = 'v4.example.com';
 const dir = mkdtempSync(path.join(tmpdir(), 'pdf-to-kobo-'));
 process.chdir(dir);
 
@@ -54,7 +55,7 @@ test('codes expire after an hour', async () => {
   const realNow = Date.now;
   try {
     Date.now = () => realNow() + store.CODE_MS + 1000;
-    assert.equal((await call(inbox, { query: { code } })).status, 410);
+    assert.equal((await call(inbox, { query: { code } })).status, 404);
   } finally { Date.now = realNow; }
 });
 
@@ -73,6 +74,7 @@ test('a claimed IPv4 address is ignored: nobody can read or fill another network
   assert.equal((await call(inbox, { headers: attacker, query: { ip4: '198.51.100.7' } })).json.books.length, 0);
   // a forged proof
   const forged = `198.51.100.7.${Date.now() + 60000}.${'A'.repeat(43)}`;
+  assert.equal((await call(inbox, { headers: { ...attacker, 'x-ipv4-proof': forged } })).json.books.length, 0);
   assert.equal((await call(inbox, { headers: attacker, query: { ip4proof: forged } })).json.books.length, 0);
   // pushing a book into someone else's inbox
   await sendBook(attacker, { ip4: '198.51.100.8', ip4proof: forged });
@@ -101,14 +103,38 @@ test('a proof is refused once it expires, or if it is altered', async () => {
   assert.equal((await call(inbox, { headers: { 'x-real-ip': '198.51.100.10' } })).json.books.length, 0);
 });
 
-test('whoami only answers pages on the site\'s own domain', async () => {
+test('whoami only answers pages on the site\'s own domain, over https', async () => {
   const ask = (origin, ip = '198.51.100.12') => call(whoami, { headers: { 'x-real-ip': ip, host: 'v4.example.com', ...(origin ? { origin } : {}) } });
   assert.equal((await ask('https://example.com')).status, 200);
   assert.equal((await ask('https://www.example.com')).headers['access-control-allow-origin'], 'https://www.example.com');
-  for (const bad of ['https://evil.com', 'https://example.com.evil.com', 'https://notexample.com', 'null', undefined])
+  for (const bad of ['https://evil.com', 'https://example.com.evil.com', 'https://notexample.com', 'null', undefined,
+    'http://example.com', 'https://example.com:444', 'https://user@example.com'])
     assert.equal((await ask(bad)).status, 403, String(bad));
   // over IPv6 there is no IPv4 address to vouch for
   assert.equal((await ask('https://example.com', '2001:db8::1')).json.proof, null);
+});
+
+test('whoami trusts IPV4_HOST, never the request\'s Host header', async () => {
+  const ask = (host, origin) => call(whoami, { headers: { 'x-real-ip': '198.51.100.13', host, origin } });
+  // the attack the review found: another vercel.app site asking a vercel.app deployment
+  assert.equal((await ask('pdf-to-kobo.vercel.app', 'https://evil.vercel.app')).status, 404);
+  assert.equal((await ask('pdf-to-kobo-git-x-me.vercel.app', 'https://evil.vercel.app')).status, 404);
+  assert.equal((await ask('v4.evil.com', 'https://evil.com')).status, 404);
+  const saved = process.env.IPV4_HOST;
+  try {
+    delete process.env.IPV4_HOST;
+    assert.equal((await ask('v4.example.com', 'https://example.com')).status, 404);
+    process.env.IPV4_HOST = 'pdf-to-kobo.vercel.app';
+    assert.equal((await ask('pdf-to-kobo.vercel.app', 'https://evil.vercel.app')).status, 403);
+  } finally { process.env.IPV4_HOST = saved; }
+});
+
+test('the IPv4 proof is read from a header, not the URL', async () => {
+  const w = await call(whoami, { headers: { 'x-real-ip': '198.51.100.14', host: 'v4.example.com', origin: 'https://example.com' } });
+  await sendBook({ 'x-real-ip': '198.51.100.14' });
+  const phone = { 'x-real-ip': '2001:db8:5:6::7' };
+  assert.equal((await call(inbox, { headers: phone, query: { ip4proof: w.json.proof } })).json.books.length, 0);
+  assert.equal((await call(inbox, { headers: { ...phone, 'x-ipv4-proof': w.json.proof } })).json.books.length, 1);
 });
 
 test('send rejects file links outside local storage', async () => {

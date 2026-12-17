@@ -33,6 +33,14 @@ test('send only accepts files in this site\'s own store', async () => {
   }
 });
 
+test('a good link is kept, minus any query or fragment', async () => {
+  const { fileUrl } = await import('../api/send.js');
+  const base = 'https://abcdef123.public.blob.vercel-storage.com/files/AAAAAAAAAAAAAAAA/book.kepub.epub';
+  assert.equal(fileUrl(base), base + '?download=1');
+  assert.equal(fileUrl(base + '?x=1#<b>hi</b>'), base + '?download=1');
+  assert.equal(fileUrl('https://ABCDEF123.public.blob.vercel-storage.com/files/AAAAAAAAAAAAAAAA/book.kepub.epub'), base + '?download=1');
+});
+
 test('uploads are capped at 50 MB', async () => {
   const src = await import('node:fs').then((fs) => fs.readFileSync(new URL('../api/upload.js', import.meta.url), 'utf8'));
   assert.match(src, /maximumSizeInBytes:\s*50 \* 1024 \* 1024/);

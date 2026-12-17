@@ -49,9 +49,10 @@ button,input{font-family:inherit;font-size:20px}
   var ip4proof=null, polls=0, timer=null;
   function el(id){return document.getElementById(id)}
   function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
-  function get(url,cb,ms){
+  function get(url,cb,ms,hdr){
     var x=new XMLHttpRequest(),done=false;
     x.open('GET',url,true);
+    if(hdr)x.setRequestHeader('X-IPv4-Proof',hdr);
     x.onreadystatechange=function(){if(x.readyState!==4||done)return;done=true;var j=null;try{j=JSON.parse(x.responseText)}catch(e){}cb(x.status,j)};
     if(ms)setTimeout(function(){if(!done){done=true;try{x.abort()}catch(e){}cb(0,null)}},ms);
     x.send();
@@ -76,12 +77,12 @@ button,input{font-family:inherit;font-size:20px}
     el('sub').innerHTML=books.length?(fromCode?'Here’s the book for that code.':'Sent from this Wi‑Fi in the last hour.'):'Books sent from this Wi‑Fi appear here for an hour.';
   }
   function load(){
-    get('/api/inbox'+(ip4proof?'?ip4proof='+encodeURIComponent(ip4proof):''),function(s,j){
+    get('/api/inbox',function(s,j){
       if(s===200&&j){show(j.books,false);if(j.books.length){stop();return}}
       else el('sub').innerHTML='Couldn’t check for books. Tap Refresh to try again.';
       // keep checking for a few minutes in case the book is still on its way
       if(++polls<20){timer=setTimeout(load,polls<6?5000:15000)}
-    },15000);
+    },15000,ip4proof);
   }
   function stop(){if(timer)clearTimeout(timer);timer=null}
   el('host').innerHTML=esc(location.host);
