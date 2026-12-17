@@ -7,7 +7,7 @@ let s = readFileSync(new URL('public/index.html', root), 'utf8');
 const engine = readFileSync(new URL('public/engine.js', root), 'utf8');
 const swap = (a, b) => { if (!s.includes(a)) throw new Error('Missing: ' + a.slice(0, 60)); s = s.replace(a, () => b); };
 swap(/<script>\/\* E-readers go straight[\s\S]*?<\/script>\n/.exec(s)[0], '');
-swap('<title>PDF to e-reader</title>', '<title>PDF to Kobo</title>\n<meta name="claude:search" content="A converter that turns a PDF into a reflowable ebook for a Kobo or Kindle. You drop the PDF onto a realistic drawn e-reader sitting in soft window light, page through the converted book on its screen, and download a Kobo EPUB, EPUB or Kindle MOBI file. Also known as a PDF to EPUB or PDF to MOBI converter.">');
+swap('<title>PDF to e-reader</title>', '<title>PDF to Kobo</title>\n<meta name="claude:search" content="A converter that turns a PDF into a reflowable ebook for a Kobo or Kindle. You drop the PDF onto a realistic drawn e-reader in front of softly blurred library shelves, page through the converted book on its screen, and download a Kobo EPUB, EPUB or Kindle MOBI file. Also known as a PDF to EPUB or PDF to MOBI converter.">');
 swap('<link rel="apple-touch-icon" href="/apple-touch-icon.png">\n', '');
 // No /fonts folder in an artifact: load the same two fonts from Google Fonts.
 swap(/<link rel="preload" href="\/fonts\/inter[\s\S]*?<style>\n@font-face[^\n]*\n@font-face[^\n]*\n/.exec(s)[0],

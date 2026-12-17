@@ -9,13 +9,17 @@
 <meta name="description" content="Drop a PDF and get a real ebook for your Kobo or Kindle.">
 <script>/* E-readers go straight to the download page. */
 if(/Kobo|Kindle|Tolino|PocketBook/i.test(navigator.userAgent)&&!/Silk|Android [4-9]|Android 1\d/i.test(navigator.userAgent))location.replace('/r'+location.search);</script>
+<script>/* Light by day, dark by night on the visitor's own clock (day is 7:00 to 19:00). Without scripts the system setting applies.
+One timer flips it at the next 7:00 or 19:00 if the page is still open. */
+(function theme(){var d=new Date(),h=d.getHours(),day=h>=7&&h<19,n=new Date(d);document.documentElement.style.colorScheme=day?'light':'dark';
+n.setHours(day?19:7,0,0,0);if(n<=d)n.setDate(n.getDate()+1);setTimeout(theme,n-d+1000)})();</script>
 <link rel="preload" href="/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/literata.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 @font-face{font-family:Inter;font-weight:400 600;font-display:swap;src:url(/fonts/inter.woff2) format('woff2')}
 @font-face{font-family:Literata;font-weight:400 600;font-display:swap;src:url(/fonts/literata.woff2) format('woff2')}
 :root{color-scheme:light dark;
---page:light-dark(#E8DFD1,#12110F);--lit:light-dark(rgba(255,249,238,.9),rgba(160,180,225,.10));--leaf:light-dark(rgba(70,62,40,.16),rgba(0,0,0,.35));
+--page:light-dark(#C9B9A2,#17110C);
 --card:light-dark(rgba(255,252,246,.72),rgba(36,34,31,.72));--ink:light-dark(#24211C,#EEEAE2);--muted:light-dark(#655E55,#A9A399);--hair:light-dark(rgba(60,45,25,.14),rgba(255,255,255,.10));
 --paper:#EFECE4;--acc:light-dark(#DE5A3E,#FF8A6E);--acc2:light-dark(#C9452B,#FF9F86);--on-acc:light-dark(#fff,#2A100A);--ok:light-dark(#2D7A4E,#6CCB94);--bad:light-dark(#B3261E,#FF8A7D);
 --ui:Inter,system-ui,sans-serif;--book:Literata,Georgia,serif;--ctl:46px;
@@ -30,25 +34,14 @@ button{cursor:pointer}
 [hidden]{display:none!important}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 
-/* ---------- soft window light, like a desk by a window ---------- */
-.room{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden;
-  background:radial-gradient(120% 80% at 50% 110%,light-dark(rgba(90,60,30,.16),rgba(0,0,0,.5)),transparent 60%)}
-.room::before{content:"";position:absolute;left:-12vmax;top:-22vmax;width:78vmax;height:96vmax;
+/* ---------- library shelves, out of focus ----------
+   One pre-blurred 480x300 picture (4 KB), scaled up by the browser: no live blur, no extra request,
+   painted once. A lamp glow and a soft veil keep the middle calm; both swap with the colour scheme. */
+.room{position:fixed;inset:0;pointer-events:none;z-index:0;
   background:
-    linear-gradient(90deg,transparent 48.6%,var(--page) 48.6% 51.4%,transparent 51.4%),
-    linear-gradient(0deg,transparent 31.5%,var(--page) 31.5% 33.5%,transparent 33.5% 65.5%,var(--page) 65.5% 67.5%,transparent 67.5%),
-    var(--lit);
-  transform:skewX(-30deg) rotate(-10deg);filter:blur(22px);transform-origin:top left}
-.room::after{content:"";position:absolute;left:4vmax;top:2vmax;width:40vmax;height:40vmax;filter:blur(9px);opacity:.9;
-  background:
-    radial-gradient(14% 6% at 30% 40%,var(--leaf) 60%,transparent 62%),
-    radial-gradient(12% 5% at 44% 33%,var(--leaf) 60%,transparent 62%),
-    radial-gradient(15% 5% at 52% 48%,var(--leaf) 60%,transparent 62%),
-    radial-gradient(10% 4% at 36% 56%,var(--leaf) 60%,transparent 62%),
-    radial-gradient(13% 5% at 60% 36%,var(--leaf) 60%,transparent 62%),
-    radial-gradient(11% 4% at 24% 28%,var(--leaf) 60%,transparent 62%),
-    linear-gradient(115deg,transparent 47%,var(--leaf) 47.4% 48%,transparent 48.4%);
-  transform:rotate(-24deg)}
+    radial-gradient(59% 65% at 12.5% 11%,light-dark(rgba(255,226,170,.25),rgba(255,166,80,.26)),transparent 70%),
+    radial-gradient(58% 68% at 50% 50%,light-dark(rgba(247,240,228,.66),rgba(18,12,8,.46)),light-dark(rgba(247,240,228,.16),rgba(10,7,4,.80))),
+    url(data:image/webp;base64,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) center/cover var(--page)}
 .wrap,main{position:relative;z-index:1}
 
 /* ---------- device carousel ---------- */
