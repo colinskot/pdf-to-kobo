@@ -4,7 +4,7 @@
   "description": "Turn PDFs into ebooks that wrap to a Kobo's screen, so you don't get long lines of tiny text.",
   "scripts": {
     "dev": "node dev/server.mjs",
-    "test": "node --test --test-timeout=10000 test/*.test.js",
+    "test": "node --test --test-timeout=60000 test/*.test.js test/*.test.mjs",
     "build:vendor": "esbuild dev/blob-entry.js --bundle --format=esm --minify --platform=browser --outfile=public/vendor/blob-upload.js",
     "build:artifact": "node dev/build-artifact.mjs"
   },
@@ -23,7 +23,10 @@
     "@vercel/blob": "^2.9.0"
   },
   "devDependencies": {
-    "esbuild": "^0.28.2"
+    "esbuild": "^0.28.2",
+    "jszip": "3.10.1",
+    "pdfjs-dist": "3.11.174",
+    "playwright": "1.63.0"
   },
   "type": "module",
   "private": true

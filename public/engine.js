@@ -6,11 +6,15 @@ const LIG={'\uFB00':'ff','\uFB01':'fi','\uFB02':'fl','\uFB03':'ffi','\uFB04':'ff
 const clean=t=>t.replace(/[\uFB00-\uFB06]/g,c=>LIG[c]).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g,'').replace(/\s+/g,' ').trim();
 /* ---------- PDF parsing ---------- */
 function libsOk(){return !!(window.pdfjsLib&&window.JSZip)}
-/* Parse PDFs on a real worker thread, so the page stays smooth. The worker sits next to pdf.min.js;
-   pdf.js wraps a cross-origin worker itself, and falls back to the page thread if workers are blocked. */
+/* Parse PDFs on a real worker thread, so the page stays smooth. The worker is the file next to pdf.js's own
+   script: resolved as a relative URL, so the path above it (cdnjs keeps it in a folder that is itself named
+   pdf.js) can't be mistaken for the file. pdf.js wraps a cross-origin worker itself, and falls back to the
+   page thread if workers are blocked. */
+function workerUrl(src){const u=new URL(src,location.href),m=/\/pdf(\.min)?\.js$/.exec(u.pathname);
+  return m?new URL(m[1]?'pdf.worker.min.js':'pdf.worker.js',u).href:null}
 function useWorker(){const o=pdfjsLib.GlobalWorkerOptions;if(o.workerSrc)return;
-  const t=[...document.scripts].find(s=>/pdf(\.min)?\.js(\?|$)/.test(s.src));
-  o.workerSrc=t?t.src.replace(/pdf(\.min)?\.js(?=\?|$)/,'pdf.worker$1.js'):'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'}
+  const t=[...document.scripts].find(s=>s.src&&workerUrl(s.src));
+  o.workerSrc=t?workerUrl(t.src):'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'}
 async function snap(page,width){
   const v1=page.getViewport({scale:1});
   const vp=page.getViewport({scale:width/v1.width});
@@ -316,6 +320,6 @@ async function buildMobi(f,o){
   const safe=title.replace(/[\\/:*?"<>|\u0000-\u001F]+/g,'').replace(/\s+/g,' ').trim().slice(0,120)||'book';
   return {blob:new Blob([out],{type:'application/x-mobipocket-ebook'}),filename:safe+'.mobi'};
 }
-window.Engine={libsOk,parse,structure,buildEpub,buildMobi,build:(f,o)=>o.fmt==='mobi'?buildMobi(f,o):buildEpub(f,o)};
+window.Engine={workerUrl,libsOk,parse,structure,buildEpub,buildMobi,build:(f,o)=>o.fmt==='mobi'?buildMobi(f,o):buildEpub(f,o)};
 
 })();

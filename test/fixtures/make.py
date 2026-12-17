@@ -1,0 +1,93 @@
+"""Builds the test PDFs in this folder. Run: python3 test/fixtures/make.py
+Needs reportlab, pypdf and Pillow (pip install reportlab pypdf pillow).
+The PDFs are committed, so the tests don't need Python."""
+import io, os, random
+from reportlab.pdfgen import canvas
+from reportlab.lib.utils import ImageReader
+from pypdf import PdfWriter
+from PIL import Image, ImageDraw
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+out = lambda n: os.path.join(HERE, n)
+random.seed(7)
+WORDS = ('the river ran past the old mill where a small boat waited under willow '
+         'branches and the wind carried voices from the hill toward the quiet town').split()
+
+def sentence():
+    w = [random.choice(WORDS) for _ in range(random.randint(8, 16))]
+    return ' '.join(w).capitalize() + '.'
+
+def paragraphs(n):
+    return [' '.join(sentence() for _ in range(random.randint(3, 6))) for _ in range(n)]
+
+def wrap(c, text, font, size, width):
+    lines, line = [], ''
+    for w in text.split():
+        t = (line + ' ' + w).strip()
+        if c.stringWidth(t, font, size) > width and line:
+            lines.append(line); line = w
+        else:
+            line = t
+    if line: lines.append(line)
+    return lines
+
+def picture(w, h, label):
+    im = Image.new('RGB', (w, h), (205, 190, 160))
+    d = ImageDraw.Draw(im)
+    for i in range(0, w, 24): d.line([(i, 0), (i + h // 3, h)], fill=(120, 100, 70), width=6)
+    d.rectangle([w // 8, h // 3, w * 7 // 8, h // 2], fill=(250, 246, 236))
+    d.text((w // 6, h // 3 + 20), label, fill=(20, 20, 20))
+    b = io.BytesIO(); im.save(b, 'JPEG', quality=60); b.seek(0)
+    return ImageReader(b)
+
+def book(name, chapters, paras, title='The Test Book', author='A. Tester'):
+    """A novel the way calibre prints one: picture cover, chapter headings,
+    a running header and a page number on every page, indented paragraphs."""
+    W, H = 595, 842
+    c = canvas.Canvas(out(name), pagesize=(W, H))
+    c.setTitle(title); c.setAuthor(author); c.setCreator('calibre (test fixture)')
+    c.drawImage(picture(400, 565, title), 0, 0, W, H); c.showPage()
+    page = 2
+    def footer():
+        c.setFont('Times-Roman', 9)
+        c.drawCentredString(W / 2, H - 40, title.upper())
+        c.drawCentredString(W / 2, 40, str(page))
+    for ch in range(1, chapters + 1):
+        y = H - 140
+        c.setFont('Times-Bold', 22); c.drawString(72, y, f'Chapter {ch}'); y -= 50
+        for p in paragraphs(paras):
+            for i, ln in enumerate(wrap(c, p, 'Times-Roman', 11, W - 162)):
+                if y < 80:
+                    footer(); c.showPage(); page += 1; y = H - 80
+                c.setFont('Times-Roman', 11)
+                c.drawString(72 + (18 if i == 0 else 0), y, ln); y -= 14.5
+        footer(); c.showPage(); page += 1
+    c.save()
+
+def simple(name, size=(612, 792), pages=3, title='Plain Notes'):
+    c = canvas.Canvas(out(name), pagesize=size); c.setTitle(title)
+    for _ in range(pages):
+        y = size[1] - 72
+        for p in paragraphs(4):
+            for ln in wrap(c, p, 'Helvetica', 11, min(size[0], 612) - 144):
+                if y < 72: break
+                c.setFont('Helvetica', 11); c.drawString(72, y, ln); y -= 14
+            y -= 10
+        c.showPage()
+    c.save()
+
+def scanned(name):
+    c = canvas.Canvas(out(name), pagesize=(612, 792))
+    for i in range(3):
+        c.drawImage(picture(306, 396, f'scanned page {i + 1}'), 0, 0, 612, 792); c.showPage()
+    c.save()
+
+book('book.pdf', chapters=6, paras=14)
+simple('normal.pdf')
+simple('tall.pdf', size=(612, 16000), pages=1, title='Tall Page')
+simple('wide.pdf', size=(30000, 400), pages=1, title='Wide Page')
+scanned('scanned.pdf')
+w = PdfWriter(clone_from=out('normal.pdf')); w.encrypt('secret'); w.write(out('password.pdf'))
+w = PdfWriter(clone_from=out('normal.pdf')); w.encrypt('', 'owner-only'); w.write(out('owner-password.pdf'))
+data = open(out('normal.pdf'), 'rb').read(); open(out('damaged.pdf'), 'wb').write(data[:len(data) // 2])
+open(out('not-a-pdf.pdf'), 'wb').write(b'<!DOCTYPE html><html><body>Not a PDF</body></html>')
