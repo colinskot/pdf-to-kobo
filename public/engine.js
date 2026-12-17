@@ -18,8 +18,12 @@ async function snap(page,width){
   const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);
   await page.render({canvasContext:ctx,viewport:vp}).promise;
   const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',0.82));
-  return {blob,url:URL.createObjectURL(blob),w:c.width,h:c.height};
+  const w=c.width,h=c.height;c.width=c.height=0;   // hand the pixels back now: Safari caps the total canvas memory a page may hold
+  if(!blob)throw new Error('Canvas export failed');
+  return {blob,url:URL.createObjectURL(blob),w,h};
 }
+/* A picture of a page is a nice-to-have (cover, image pages): if the browser can't draw it, go on without. */
+async function trySnap(page,width){try{return await snap(page,width)}catch(e){console.warn('Page picture skipped:',e);return null}}
 function toLines(items,vp){
   const out=[];let L=null;
   for(const it of items){
@@ -41,30 +45,40 @@ function toLines(items,vp){
   return out.filter(l=>l.t);
 }
 async function parse(f,onp){
-  const data=new Uint8Array(await f.file.arrayBuffer());
+  let data;
+  try{data=new Uint8Array(await f.file.arrayBuffer())}catch(e){const x=new Error('The browser could not open the file: '+(e&&e.message||e));x.name='FileReadError';throw x}
   useWorker();
   const pdf=await pdfjsLib.getDocument({data,isEvalSupported:false,useSystemFonts:true}).promise;
   let info={};try{info=(await pdf.getMetadata()).info||{}}catch(e){}
-  const pages=[];let cover=null,sample=null;
+  const pages=[];let cover=null,sample=null,tried=false,bad=0,lastErr=null;
   for(let i=1;i<=pdf.numPages;i++){
-    const pg=await pdf.getPage(i);const vp=pg.getViewport({scale:1});
-    const tc=await pg.getTextContent();
-    const lines=toLines(tc.items,vp);
-    const chars=lines.reduce((a,l)=>a+l.t.length,0);
-    const P={w:vp.width,h:vp.height,lines,img:null,chars};
-    if(i===1) cover=await snap(pg,1264);
-    if(chars<40) P.img=i===1?cover:await snap(pg,1264);
-    if(!sample&&chars>=600) sample=i===1?cover:await snap(pg,1000);
-    pages.push(P);pg.cleanup();onp(i,pdf.numPages);
+    let pg=null;
+    try{
+      pg=await pdf.getPage(i);const vp=pg.getViewport({scale:1});
+      const tc=await pg.getTextContent();
+      const lines=toLines(tc.items,vp);
+      const chars=lines.reduce((a,l)=>a+l.t.length,0);
+      const P={w:vp.width,h:vp.height,lines,img:null,chars};
+      if(i===1) cover=await trySnap(pg,1264);
+      if(chars<40) P.img=i===1?cover:await trySnap(pg,1264);
+      if(!tried&&chars>=600){tried=true;sample=i===1?cover:await trySnap(pg,1000)}
+      pages.push(P);
+    }catch(e){
+      // One unreadable page shouldn't sink the whole book: leave it out and carry on.
+      console.warn('Page '+i+' skipped:',e);bad++;lastErr=e;
+    }
+    try{pg&&pg.cleanup()}catch(e){}
+    onp(i,pdf.numPages);
     await new Promise(r=>setTimeout(r,0));
     if(f.cancel){await pdf.destroy();const e=new Error('cancel');e.name='Cancel';throw e}
   }
+  if(!pages.length){await pdf.destroy();throw lastErr||new Error('No readable pages')}
   await pdf.destroy();
   let title=clean(String(info.Title||'')).replace(/^Microsoft (Word|PowerPoint) - /i,'').replace(/\.(docx?|pptx?|pdf)$/i,'');
   const base=f.file.name.replace(/\.pdf$/i,'').replace(/[_]+/g,' ').trim()||'Untitled';
   if(!title||title.length<2||/^untitled$/i.test(title)) title=base;
   const lang=/^[a-z]{2,3}(-[a-z0-9]{1,8})*$/i.test(String(info.Language||''))?String(info.Language):'en';
-  return {title,author:clean(String(info.Author||'')),lang,pages,cover,sample:sample||cover,n:pdf.numPages,scanned:pages.filter(p=>p.chars<40).length>pages.length*0.8};
+  return {title,author:clean(String(info.Author||'')),lang,pages,cover,sample:sample||cover,n:pdf.numPages,skipped:bad,scanned:pages.filter(p=>p.chars<40).length>pages.length*0.8};
 }
 
 /* ---------- structure: lines -> paragraphs & headings ---------- */
