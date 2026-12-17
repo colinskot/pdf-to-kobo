@@ -1,57 +1,86 @@
-# PDF to Kobo
+# PDF to e-reader
 
-Turn PDFs into ebooks that wrap to a Kobo's screen, so you don't get long lines of tiny text.
+Turn a PDF into a real ebook for your **Kobo** or **Kindle**, then get it onto the e-reader without cables or email.
 
-PDFs keep their printed page layout, so on an e-reader you get long lines of tiny text. This tool rebuilds the text as a real EPUB: paragraphs, headings and chapters that reflow to any screen and font size.
+PDFs keep their printed page layout, so on an e-reader you get long lines of tiny text. This rebuilds the text as paragraphs, headings and chapters that wrap to the screen at any font size.
 
-Everything runs in your browser. Your PDFs are never uploaded.
+## How it works for you
 
-## Features
+1. On your phone or computer, open the site and drop a PDF on the drawn e-reader. Swipe (or tap **Kobo** / **Kindle**) to pick your device.
+2. Tap **Send to Kobo** (or **Send to Kindle**).
+3. On the e-reader, open its web browser and go to the same site. Your book is listed. Tap **Download**.
+   - **Kobo:** More → Beta features → Web browser. The book lands in My Books.
+   - **Kindle:** ⋮ → Web Browser. The book lands in your Library.
 
-- **Paragraphs and headings.** Rebuilt from the PDF's text positions. Chapters come from detected headings, and the book gets a table of contents.
-- **Clean-up:**
-  - removes repeated page headers and page numbers
-  - rejoins words split across lines
-  - keeps reference lists with hanging indents intact
-- **Picture pages.** Scanned pages and full-page figures are kept as images.
-- **Cover.** Made from page 1.
-- **Two output formats:**
-  - **EPUB:** works on any e-reader.
-  - **Kobo EPUB (`.kepub.epub`):** opens in Kobo's own reader, which gives faster page turns and reading stats.
-- **One-screen design.** You drop a PDF onto a drawn e-reader, and the converted book appears on its screen. You can turn pages, change the text size, and compare it with the original. Options sit behind a single link.
+There is no account and no pairing step. The e-reader shows the books sent from the **same Wi-Fi** in the last hour. If the phone and e-reader are on different networks (say the phone is on cellular), every send also gets a 4-character code you can type on the e-reader instead.
 
-The generated books pass [EPUBCheck](https://github.com/w3c/epubcheck) 5.1.0 with no errors.
+## What it makes
 
-## Use it
+| Device | Default | Other choice |
+| --- | --- | --- |
+| Kobo | Kobo EPUB (`.kepub.epub`): Kobo's own reader, faster page turns, reading stats | Plain EPUB |
+| Kindle | MOBI: the one book format the Kindle browser will download | EPUB, to upload yourself at [amazon.com/sendtokindle](https://www.amazon.com/sendtokindle) |
 
-Open `index.html` in a browser, drop in PDFs, and download the ebooks.
+Visible option: paragraph style (indented or spaced). Under **More options**: file type, title, author, and switches for removing page numbers, headers and footers, joining words split across lines, keeping picture-only pages, and using page 1 as the cover.
 
-> **Note:** the Download button uses the Claude artifact `downloads` capability. If you serve the page anywhere else, swap that call in `index.html` for a normal `<a download>` link with a blob URL.
+Checked so far: the EPUBs pass [EPUBCheck](https://github.com/w3c/epubcheck) 5.1.0 with no errors. The MOBI files unpack cleanly in KindleUnpack, which reads their title, author, cover and table of contents. The site and download pages were tested in a desktop browser pretending to be a Kobo and a Kindle, but **not yet on real devices**.
 
-## Getting a book onto your Kobo
+## Privacy
 
-1. Plug the Kobo into your computer with USB and tap **Connect**.
-2. Drag the `.epub` or `.kepub.epub` file onto the `KOBOeReader` drive.
-3. Eject. The book appears in **My Books**.
+- The PDF is converted in your browser and never uploaded. Only the finished ebook is sent, and only when you tap Send.
+- Sent books are stored in Vercel Blob and delete themselves after a day. They appear on e-readers on your network for an hour.
+- Networks are matched by a salted hash of the public IP address. The IP itself is not stored.
+- Anyone who knows a book's link or code can download it until it's deleted. Don't send anything private.
+
+## Host it on Vercel (free)
+
+1. Import this repo at [vercel.com/new](https://vercel.com/new). There is no build step, and the defaults work.
+2. In the project, open **Storage → Create → Blob** and connect the store to the project. This sets `BLOB_READ_WRITE_TOKEN`.
+3. Optional: add a `NETWORK_SALT` environment variable with any random text.
+4. Redeploy. Use a short domain if you can, because you'll type it on the e-reader.
+
+Without a Blob store the page still works as a converter with a **Download** button. It just can't send.
+
+## Run it locally
+
+```bash
+npm install
+```
+
+```bash
+npm run dev
+```
+
+Then open http://localhost:3000. Locally, books are kept in a `.data/` folder instead of Vercel Blob. Any e-reader on the same Wi-Fi can open `http://<your computer's IP>:3000/r` to try the download step.
 
 ## Limits
 
 - Tables, equations and code listings come through as plain text.
-- Scanned PDFs have no text layer, so their pages stay as pictures and don't reflow.
-- Bold run-in subheadings (headings the same size as body text) aren't detected.
+- Scanned PDFs have no text to reflow, so the page tells you so.
+- Bold run-in subheadings (the same size as body text) aren't detected.
+- Older Kindles skip pictures over about 127 KB inside a MOBI, so pictures are shrunk to fit.
 
-## How it works
+## How the conversion works
 
-1. **Extract text.** [pdf.js](https://mozilla.github.io/pdf.js/) reads the text and the position of every piece of text on each page.
-2. **Find lines and paragraphs.** Text pieces are grouped into lines by their baseline. The most common font size counts as body text, and larger text counts as headings. New paragraphs are found from four clues:
-   - extra space between lines
-   - first-line indents
-   - short last lines
-   - hanging-indent patterns, as in reference lists
-3. **Remove repeated page furniture.** Text in the top and bottom margins that repeats across pages is removed.
-4. **Package the book.** [JSZip](https://stuk.github.io/jszip/) packages the result as EPUB 3, with an EPUB 2 table-of-contents file (`toc.ncx`) for older readers. The Kobo EPUB format additionally wraps each sentence in a `koboSpan`, the marker Kobo's reader uses to track position.
+1. **Extract text.** [pdf.js](https://mozilla.github.io/pdf.js/) reads every piece of text and its position on the page.
+2. **Find lines and paragraphs.** Text is grouped into lines by baseline. The most common font size counts as body text, and larger text counts as headings. New paragraphs come from extra line spacing, first-line indents, short last lines and hanging indents (as in reference lists).
+3. **Remove page furniture.** Text in the top and bottom margins that repeats across pages is dropped, along with page numbers.
+4. **Package.**
+   - **EPUB 3:** built with [JSZip](https://stuk.github.io/jszip/), with a `toc.ncx` for older readers.
+   - **Kobo EPUB:** also wraps each sentence in the `koboSpan` markers Kobo's reader uses.
+   - **MOBI:** written by `buildMobi` in `public/engine.js` (MOBI 6, uncompressed, with a cover and a contents page).
 
 ## Files
 
-- `index.html`: the whole app, one self-contained page.
-- `HANDOFF.md`: the design spec the current interface is built from.
+- `public/index.html`: the site. Device carousel, preview on the drawn screen, and sending.
+- `public/reader.html`: the page e-readers see at `/r`. It is plain ES5 for old e-reader browsers.
+- `public/engine.js`: the PDF → EPUB / Kobo EPUB / MOBI converter. It runs in the browser.
+- `public/vendor/blob-upload.js`: Vercel Blob's browser upload helper, bundled with `npm run build:vendor`.
+- `api/`: small serverless functions.
+  - `upload`: lets the browser upload straight to Blob.
+  - `send`: records a sent book for its network and gives it a code.
+  - `inbox`: lists books for the e-reader's network, or finds one by code.
+  - `config`, plus `local-upload` and `file` for local runs.
+- `lib/store.js`: storage (Vercel Blob, or `.data/` locally) and network matching.
+- `dev/server.mjs`: a local stand-in for Vercel.
+- `HANDOFF.md`: the design spec for the earlier one-screen converter.

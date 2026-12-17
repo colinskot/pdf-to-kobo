@@ -1,0 +1,28 @@
+{
+  "name": "pdf-to-kobo",
+  "version": "1.0.0",
+  "description": "Turn PDFs into ebooks that wrap to a Kobo's screen, so you don't get long lines of tiny text.",
+  "scripts": {
+    "dev": "node dev/server.mjs",
+    "build:vendor": "esbuild dev/blob-entry.js --bundle --format=esm --minify --platform=browser --outfile=public/vendor/blob-upload.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/colinskot/pdf-to-kobo.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "MIT",
+  "bugs": {
+    "url": "https://github.com/colinskot/pdf-to-kobo/issues"
+  },
+  "homepage": "https://github.com/colinskot/pdf-to-kobo#readme",
+  "dependencies": {
+    "@vercel/blob": "^2.9.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  },
+  "type": "module",
+  "private": true
+}

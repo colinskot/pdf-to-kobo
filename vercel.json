@@ -1,0 +1,16 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "outputDirectory": "public",
+  "cleanUrls": true,
+  "redirects": [
+    {
+      "source": "/",
+      "has": [{ "type": "header", "key": "user-agent", "value": ".*(Kobo|Kindle|Tolino|PocketBook).*" }],
+      "missing": [{ "type": "header", "key": "user-agent", "value": ".*Silk.*" }],
+      "destination": "/r",
+      "permanent": false
+    }
+  ],
+  "rewrites": [{ "source": "/r", "destination": "/reader" }],
+  "headers": [{ "source": "/api/(.*)", "headers": [{ "key": "Cache-Control", "value": "no-store" }] }]
+}

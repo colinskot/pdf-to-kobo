@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PDF to e-reader: PDFs that read nicely on Kobo and Kindle</title>
+<meta name="description" content="Drop a PDF and get a real ebook for your Kobo or Kindle. The text wraps to the screen, and the book hops straight to your e-reader.">
+<script>/* E-readers go straight to the download page. */
+if(/Kobo|Kindle|Tolino|PocketBook/i.test(navigator.userAgent)&&!/Silk|Android [4-9]|Android 1\d/i.test(navigator.userAgent))location.replace('/r'+location.search);</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Literata:opsz,wght@7..72,400;7..72,600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--page:light-dark(#F6F1E8,#151412);--card:light-dark(#FFFCF6,#1E1D1A);--ink:light-dark(#22201C,#EEEAE2);--muted:light-dark(#77716A,#A29C92);--hair:light-dark(#E4DCCD,#2E2C28);
+--paper:#F1EEE6;--pink:#22201C;--acc:light-dark(#E0573E,#FF8A6E);--acc-press:light-dark(#C7442D,#FFA48D);--on-acc:light-dark(#fff,#2A100A);--ok:light-dark(#2D7A4E,#6CCB94);--bad:light-dark(#B3261E,#FF8A7D);
+--ui:Inter,system-ui,sans-serif;--book:Literata,Georgia,serif;
+--cw:min(100vw,780px);--sw:.72;--dh:min(54vh,430px,calc((var(--cw)*var(--sw) - 12px)/.86))}
+@media (min-width:700px){:root{--sw:.5}}
+*{box-sizing:border-box;min-width:0}
+html,body{background:var(--page)}
+body{margin:0;color:var(--ink);font:16px/1.5 var(--ui);min-height:100vh;display:flex;flex-direction:column;align-items:center;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:3px;border-radius:8px}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+header{width:100%;max-width:960px;display:flex;align-items:center;justify-content:space-between;padding:18px 22px}
+.mark{display:flex;align-items:center;gap:9px;font-weight:600;font-size:17px;letter-spacing:-.01em}
+.mark i{width:22px;height:28px;border-radius:5px;background:var(--ink);position:relative;display:block}
+.mark i::after{content:"";position:absolute;inset:3px 3px 6px;border-radius:2px;background:var(--acc)}
+header a{color:var(--muted);text-decoration:none;font-size:14px;text-align:right}
+@media (max-width:520px){header a .long{display:none}}
+header a:hover{color:var(--ink)}
+
+.hero{text-align:center;padding:10px 22px 0;max-width:640px}
+.hero h1{font:600 clamp(28px,5.4vw,44px)/1.08 var(--book);letter-spacing:-.02em;margin:0 0 10px;text-wrap:balance}
+.hero p{margin:0 auto;color:var(--muted);max-width:30em;text-wrap:pretty}
+
+/* ---------- device carousel ---------- */
+.stagewrap{position:relative;width:var(--cw);margin-top:22px}
+.car{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding:14px calc(var(--cw)*(1 - var(--sw))/2) 26px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent);mask-image:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent);scroll-behavior:smooth;overscroll-behavior-x:contain}
+.car::-webkit-scrollbar{display:none}
+.slide{flex:0 0 calc(var(--cw)*var(--sw));scroll-snap-align:center;display:flex;justify-content:center;align-items:center;transition:transform .35s cubic-bezier(.2,.8,.2,1),opacity .35s}
+.slide:not(.on){transform:scale(.84);opacity:.45}
+.slide:not(.on) .dev{cursor:pointer}
+.dev{position:relative;outline:1px solid light-dark(transparent,rgba(255,255,255,.07));outline-offset:-1px;height:var(--dh);aspect-ratio:var(--ar);border-radius:var(--r);background:var(--bz);padding:var(--pad);
+  box-shadow:0 1px 0 rgba(255,255,255,.08) inset,0 24px 48px -18px rgba(40,25,10,.45),0 6px 14px -6px rgba(40,25,10,.25)}
+.kobo{--ar:.86;--r:24px;--bz:#232220;--pad:5% 15.5% 5% 5%}
+.kobo .keys{position:absolute;right:5.3%;top:36%;width:4.2%;height:22%;display:flex;flex-direction:column;justify-content:space-between}
+.kobo .keys b{display:block;height:44%;border-radius:99px;background:#34322F;box-shadow:0 1px 0 rgba(255,255,255,.06) inset}
+.kindle{--ar:.72;--r:22px;--bz:#121212;--pad:5.5% 5.5% 12% 5.5%}
+.kindle .chin{position:absolute;left:44%;right:44%;bottom:5%;height:3px;border-radius:9px;background:#2A2927}
+.kobo .chin{position:absolute;right:4.5%;bottom:5%;width:6%;aspect-ratio:1;border-radius:50%;border:1.5px solid #3A3835}
+.screen{position:relative;width:100%;height:100%;background:var(--paper);border-radius:3px;overflow:hidden;color:#22201C;
+  box-shadow:inset 0 0 0 1px rgba(0,0,0,.18),inset 0 2px 6px rgba(0,0,0,.12)}
+.sleep{position:absolute;inset:0;display:grid;place-items:center;text-align:center;font:600 15px/1.3 var(--book);color:#6F6A61}
+.sleep small{display:block;font:400 12px var(--ui);margin-top:4px}
+.arrow{position:absolute;top:50%;translate:0 -70%;width:40px;height:40px;border-radius:50%;border:1px solid var(--hair);background:var(--card);display:grid;place-items:center;color:var(--ink);z-index:2}
+.arrow:disabled{opacity:0;pointer-events:none}
+.arrow.l{left:calc(var(--cw)*(1 - var(--sw))/2 - 20px)}.arrow.r{right:calc(var(--cw)*(1 - var(--sw))/2 - 20px)}
+@media (hover:none){.arrow{display:none}}
+
+/* ---------- the live screen (moves into whichever device is chosen) ---------- */
+#stage{position:absolute;inset:0;display:flex;flex-direction:column}
+.st{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:9% 10%}
+.st-idle{cursor:pointer}
+.st-idle .doc{width:54px;height:68px;border-radius:6px;border:2px solid #22201C;position:relative;margin-bottom:16px;transition:transform .25s}
+.st-idle .doc::before{content:"";position:absolute;left:10px;right:10px;top:14px;height:2px;background:#22201C;box-shadow:0 8px 0 #22201C,0 16px 0 #22201C,0 24px 0 #C9C3B8}
+.st-idle .doc::after{content:"↓";position:absolute;right:-14px;bottom:-12px;width:28px;height:28px;border-radius:50%;background:var(--acc);color:#fff;font:600 16px/28px var(--ui)}
+.st-idle:hover .doc,.drag .st-idle .doc{transform:translateY(-4px) rotate(-3deg)}
+.st-idle strong{font:600 clamp(17px,2.4vh,21px)/1.2 var(--book)}
+.st-idle span{font-size:13px;color:#6F6A61;margin-top:4px}
+.drag .screen{outline:3px dashed var(--acc);outline-offset:-8px}
+.st-busy strong{font:600 18px/1.2 var(--book)}
+.bar{width:70%;height:6px;border-radius:9px;background:#DCD7CC;margin:14px 0 8px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:#22201C;transition:width .2s}
+.st-busy span{font-size:13px;color:#6F6A61}
+.ghost{margin-top:14px;border:1px solid #BDB6A9;background:none;border-radius:99px;padding:5px 14px;font-size:13px;color:#22201C}
+.st-err strong{font:600 17px/1.3 var(--book);margin-bottom:6px}
+.st-err span{font-size:13px;color:#6F6A61}
+
+.st-book{padding:0;justify-content:flex-start;text-align:left;cursor:default}
+.pages{flex:1;width:100%;overflow:hidden;padding:8% 9% 0}
+.flow{height:100%;overflow:hidden;column-fill:auto;column-gap:40px;font:400 clamp(10.5px,1.62vh,14px)/1.55 var(--book);hyphens:auto;-webkit-hyphens:auto}
+.pages h1,.pages h2,.pages h3{font-weight:600;line-height:1.25;break-after:avoid}
+.pages .tp{break-after:column;text-align:center;padding-top:30%}
+.pages .tp h1{font-size:1.7em;margin:0 0 .5em}.pages .tp p{text-indent:0;color:#6F6A61}
+.pages h2{font-size:1.35em;margin:1.2em 0 .6em}.pages h3{font-size:1.1em;margin:1em 0 .4em}
+.pages p{margin:0;text-indent:1.3em;text-align:justify}
+.pages h2+p,.pages h3+p,.pages p.first{text-indent:0}
+.pages.spaced p{text-indent:0;margin:0 0 .75em}
+.pages img{max-width:100%;max-height:60%;display:block;margin:.6em auto}
+.foot{display:flex;align-items:center;justify-content:space-between;width:100%;padding:3% 6% 4%;font:11px var(--ui);color:#77716A}
+.foot button{border:0;background:none;padding:4px 8px;font-size:15px;color:#22201C;border-radius:6px}
+.foot button:disabled{opacity:.25}
+.flash{animation:flash .28s steps(2)}
+@keyframes flash{50%{filter:invert(1)}}
+
+/* ---------- controls ---------- */
+.pills{display:flex;justify-content:center;gap:6px;margin-top:-4px}
+.pill{border:1px solid var(--hair);background:none;border-radius:99px;padding:7px 18px;font-weight:500;font-size:15px;color:var(--muted)}
+.pill[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--page)}
+main{width:100%;max-width:520px;padding:0 22px;display:flex;flex-direction:column;align-items:center}
+.row{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:18px;font-size:14px;color:var(--muted);flex-wrap:wrap}
+.seg{display:inline-flex;border:1px solid var(--hair);border-radius:99px;padding:3px;background:var(--card)}
+.seg button{border:0;background:none;border-radius:99px;padding:5px 13px;font-size:14px;color:var(--muted)}
+.seg button[aria-pressed=true]{background:var(--page);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.actions{display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:20px;width:100%}
+.go{width:100%;max-width:340px;border:0;border-radius:14px;background:var(--acc);color:var(--on-acc);font-weight:600;font-size:17px;padding:15px 20px;box-shadow:0 8px 20px -10px var(--acc)}
+.go:hover{background:var(--acc-press)}
+.go:disabled{opacity:.6;cursor:progress}
+.link{border:0;background:none;color:var(--muted);font-size:14px;text-decoration:underline;text-underline-offset:3px;padding:6px}
+.link:hover{color:var(--ink)}
+
+details.more{width:100%;margin-top:22px;border-top:1px solid var(--hair)}
+details.more summary{list-style:none;cursor:pointer;text-align:center;padding:14px 0 6px;color:var(--muted);font-size:14px}
+details.more summary::-webkit-details-marker{display:none}
+details.more summary::after{content:" ▾"}
+details.more[open] summary::after{content:" ▴"}
+.opts{display:grid;gap:14px;padding:12px 0 6px}
+.opts label{display:grid;gap:5px;font-size:13px;color:var(--muted)}
+.opts input[type=text],.opts select{border:1px solid var(--hair);background:var(--card);border-radius:10px;padding:9px 11px;font-size:15px}
+.chk{display:flex!important;grid-template-columns:none;align-items:center;gap:10px!important;font-size:15px!important;color:var(--ink)!important}
+.chk input{width:18px;height:18px;accent-color:var(--acc);margin:0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+
+.sent{width:100%;max-width:420px;margin-top:20px;background:var(--card);border:1px solid var(--hair);border-radius:18px;padding:20px 22px;text-align:left}
+.sent h2{margin:0 0 4px;font:600 20px/1.25 var(--book);display:flex;align-items:center;gap:9px}
+.sent h2::before{content:"✓";display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--ok);color:#fff;font:700 13px var(--ui)}
+.sent ol{margin:10px 0 0;padding-left:20px}
+.sent li{margin:6px 0}
+.sent b.url{font-weight:600;background:var(--page);border-radius:6px;padding:1px 6px;white-space:nowrap}
+.sent .code{margin-top:14px;padding-top:12px;border-top:1px solid var(--hair);font-size:14px;color:var(--muted)}
+.sent .code b{font:600 18px var(--ui);letter-spacing:.18em;color:var(--ink)}
+.err{color:var(--bad);font-size:14px;margin:8px 0 0;text-align:center}
+footer{margin-top:auto;padding:40px 22px 24px;text-align:center;color:var(--muted);font-size:13px;max-width:520px}
+footer a{color:inherit}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<header><span class="mark"><i aria-hidden="true"></i>pdf to e‑reader</span><a href="/r"><span class="long">On your e-reader? </span>Get your book →</a></header>
+
+<section class="hero">
+  <h1>PDFs that read nicely on your e‑reader</h1>
+  <p>Drop a PDF on the screen. It turns into a real ebook that wraps to the page, then hops over to your Kobo or Kindle.</p>
+</section>
+
+<div class="stagewrap" id="wrap">
+  <button class="arrow l" id="prev" aria-label="Previous e-reader"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  <div class="car" id="car" aria-label="Choose your e-reader">
+    <div class="slide" data-dev="kobo"><div class="dev kobo"><div class="screen"><div class="sleep">Kobo<small>Swipe or tap to choose</small></div></div><span class="keys" aria-hidden="true"><b></b><b></b></span><span class="chin" aria-hidden="true"></span></div></div>
+    <div class="slide" data-dev="kindle"><div class="dev kindle"><div class="screen"><div class="sleep">Kindle<small>Swipe or tap to choose</small></div></div><span class="chin" aria-hidden="true"></span></div></div>
+  </div>
+  <button class="arrow r" id="next" aria-label="Next e-reader"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+</div>
+
+<!-- the live screen; script moves it into the chosen device -->
+<div id="stage">
+  <div class="st st-idle" id="idle" role="button" tabindex="0" aria-label="Choose a PDF">
+    <div class="doc" aria-hidden="true"></div><strong>Drop a PDF here</strong><span>or tap to choose one</span>
+  </div>
+  <div class="st st-busy" id="busy" hidden><strong>Reflowing…</strong><div class="bar"><i id="barfill"></i></div><span id="busytxt">Reading the PDF</span><button class="ghost" id="stop">Stop</button></div>
+  <div class="st st-err" id="err" hidden><strong id="errh">That didn’t work</strong><span id="errt"></span><button class="ghost" id="again">Choose another PDF</button></div>
+  <div class="st st-book" id="book" hidden>
+    <div class="pages" id="pages"><div class="flow" id="flow"></div></div>
+    <div class="foot"><button id="pp" aria-label="Previous page">‹</button><span id="pn">1 / 1</span><button id="np" aria-label="Next page">›</button></div>
+  </div>
+</div>
+<input type="file" id="pick" accept="application/pdf,.pdf" hidden>
+
+<main>
+  <div class="pills" role="group" aria-label="E-reader">
+    <button class="pill" data-dev="kobo" aria-pressed="true">Kobo</button>
+    <button class="pill" data-dev="kindle" aria-pressed="false">Kindle</button>
+  </div>
+  <div class="row">Paragraphs
+    <span class="seg" role="group" aria-label="Paragraph style"><button data-para="indent" aria-pressed="true">Indented</button><button data-para="spaced" aria-pressed="false">Spaced</button></span>
+  </div>
+
+  <div class="actions" id="actions" hidden>
+    <button class="go" id="send">Send to Kobo</button>
+    <button class="link" id="dl">Download the file instead</button>
+    <button class="link" id="other">Use a different PDF</button>
+    <p class="err" id="senderr" role="alert" hidden></p>
+  </div>
+
+  <div class="sent" id="sent" hidden aria-live="polite">
+    <h2 id="senth">Sent to your Kobo</h2>
+    <ol id="steps"></ol>
+    <div class="code">Not listed there? Type this code on that page: <b id="code">····</b></div>
+    <button class="link" id="sendmore" style="margin-top:8px;padding-left:0">Send another PDF</button>
+  </div>
+
+  <details class="more">
+    <summary>More options</summary>
+    <div class="opts">
+      <label>File type<select id="fmt"></select></label>
+      <div class="two"><label>Title<input type="text" id="title" placeholder="From the PDF"></label><label>Author<input type="text" id="author" placeholder="From the PDF"></label></div>
+      <label class="chk"><input type="checkbox" id="o-clean" checked>Remove page numbers, headers and footers</label>
+      <label class="chk"><input type="checkbox" id="o-hyph" checked>Join words split across lines</label>
+      <label class="chk"><input type="checkbox" id="o-images" checked>Keep pages that are only pictures</label>
+      <label class="chk"><input type="checkbox" id="o-cover" checked>Use the first page as the cover</label>
+    </div>
+  </details>
+  <p class="sr" id="live" aria-live="polite"></p>
+</main>
+
+<footer>Your PDF is converted right here in your browser. Books you send are deleted after a day.<br>Works best with PDFs that have real text (not scans). <a href="https://github.com/colinskot/pdf-to-kobo">Source</a></footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="/engine.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const DEV={
+  kobo:{name:'Kobo',fmts:[['kepub','Kobo EPUB (best on Kobo)'],['epub','Plain EPUB']],
+    steps:h=>[`On your Kobo, tap <b>More</b> → <b>Beta features</b> → <b>Web browser</b>.`,`Go to <b class="url">${h}</b> and tap <b>Download</b>.`,`Press Home. It’s in <b>My Books</b>.`]},
+  kindle:{name:'Kindle',fmts:[['mobi','Kindle MOBI (sends straight to Kindle)'],['epub','EPUB, for Amazon’s Send to Kindle']],
+    steps:h=>[`On your Kindle, tap <b>⋮</b> (top right) → <b>Web Browser</b>.`,`Go to <b class="url">${h}</b> and tap <b>Download</b>.`,`It lands in your <b>Library</b>.`]}};
+const S={dev:'kobo',fmt:{kobo:'kepub',kindle:'mobi'},para:'indent',f:null,page:0,pages:1,api:null,ip4:null};
+const opts=()=>({fmt:S.fmt[S.dev],para:S.para,clean:$('o-clean').checked,hyph:$('o-hyph').checked,images:$('o-images').checked,cover:$('o-cover').checked});
+const say=t=>{$('live').textContent='';setTimeout(()=>$('live').textContent=t,30)};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- is there a server to send to? (none when the page is opened as a plain file) ---------- */
+fetch('/api/config').then(r=>r.ok?r.json():null).then(c=>{S.api=c;render()}).catch(()=>{});
+fetch('https://api.ipify.org?format=json').then(r=>r.json()).then(j=>S.ip4=j.ip).catch(()=>{});
+
+/* ---------- carousel ---------- */
+const car=$('car'),slides=[...car.querySelectorAll('.slide')];
+function goTo(dev,smooth=true){const s=slides.find(x=>x.dataset.dev===dev);car.scrollTo({left:s.offsetLeft-(car.clientWidth-s.clientWidth)/2,behavior:smooth?'smooth':'instant'})}
+function setDev(dev){
+  if(dev===S.dev&&$('stage').parentElement.classList.contains('screen'))return;
+  S.dev=dev;
+  slides.forEach(s=>{const on=s.dataset.dev===dev;s.classList.toggle('on',on);s.querySelector('.sleep').hidden=on;s.setAttribute('aria-hidden',on?'false':'true');if(on)s.querySelector('.screen').appendChild($('stage'))});
+  document.querySelectorAll('.pill').forEach(p=>p.setAttribute('aria-pressed',p.dataset.dev===dev));
+  $('prev').disabled=dev===slides[0].dataset.dev;$('next').disabled=dev===slides.at(-1).dataset.dev;
+  fillFmt();$('sent').hidden=true;render();say(DEV[dev].name+' selected');
+  if(S.f&&S.f.doc)requestAnimationFrame(paginate);
+}
+let st;car.addEventListener('scroll',()=>{clearTimeout(st);st=setTimeout(()=>{
+  const mid=car.scrollLeft+car.clientWidth/2;let best=slides[0],d=1e9;
+  for(const s of slides){const c=s.offsetLeft+s.clientWidth/2;if(Math.abs(c-mid)<d){d=Math.abs(c-mid);best=s}}
+  setDev(best.dataset.dev)},60)},{passive:true});
+slides.forEach(s=>s.querySelector('.dev').addEventListener('click',e=>{if(s.dataset.dev!==S.dev){e.stopPropagation();goTo(s.dataset.dev)}},true));
+document.querySelectorAll('.pill').forEach(p=>p.onclick=()=>goTo(p.dataset.dev));
+$('prev').onclick=()=>goTo(slides[Math.max(0,slides.findIndex(s=>s.dataset.dev===S.dev)-1)].dataset.dev);
+$('next').onclick=()=>goTo(slides[Math.min(slides.length-1,slides.findIndex(s=>s.dataset.dev===S.dev)+1)].dataset.dev);
+car.addEventListener('keydown',e=>{if(e.key==='ArrowLeft')$('prev').click();if(e.key==='ArrowRight')$('next').click()});
+
+function fillFmt(){const d=DEV[S.dev];$('fmt').innerHTML=d.fmts.map(([v,l])=>`<option value="${v}"${S.fmt[S.dev]===v?' selected':''}>${l}</option>`).join('')}
+$('fmt').onchange=()=>{S.fmt[S.dev]=$('fmt').value;$('sent').hidden=true;render()};
+document.querySelectorAll('[data-para]').forEach(b=>b.onclick=()=>{S.para=b.dataset.para;document.querySelectorAll('[data-para]').forEach(x=>x.setAttribute('aria-pressed',x===b));$('sent').hidden=true;if(S.f&&S.f.doc)preview()});
+['o-clean','o-hyph','o-images'].forEach(id=>$(id).onchange=()=>{$('sent').hidden=true;if(S.f&&S.f.doc)preview()});
+$('o-cover').onchange=()=>{$('sent').hidden=true};
+
+/* ---------- screen states ---------- */
+function show(id){['idle','busy','err','book'].forEach(x=>$(x).hidden=x!==id);const sc=$('stage').parentElement;sc.classList.remove('flash');void sc.offsetWidth;sc.classList.add('flash')}
+function render(){
+  const ready=!!(S.f&&S.f.doc),d=DEV[S.dev],fmt=S.fmt[S.dev];
+  $('actions').hidden=!ready||!$('sent').hidden;
+  const canSend=S.api&&!(S.dev==='kindle'&&fmt==='epub');
+  $('send').textContent=canSend?`Send to ${d.name}`:(S.dev==='kindle'&&fmt==='epub'?'Download for Send to Kindle':`Download for ${d.name}`);
+  $('send').dataset.mode=canSend?'send':'download';
+  $('dl').hidden=!canSend;
+}
+function fail(h,t){$('errh').textContent=h;$('errt').textContent=t;show('err');say(h+'. '+t)}
+
+/* ---------- load a PDF ---------- */
+const pick=$('pick');
+$('idle').onclick=()=>pick.click();
+$('idle').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick.click()}};
+$('again').onclick=$('other').onclick=$('sendmore').onclick=()=>pick.click();
+pick.onchange=()=>{if(pick.files[0])load(pick.files[0]);pick.value=''};
+let dc=0;const wrap=$('wrap');
+addEventListener('dragenter',e=>{e.preventDefault();dc++;wrap.classList.add('drag')});
+addEventListener('dragleave',()=>{if(--dc<=0){dc=0;wrap.classList.remove('drag')}});
+addEventListener('dragover',e=>e.preventDefault());
+addEventListener('drop',e=>{e.preventDefault();dc=0;wrap.classList.remove('drag');const f=[...e.dataTransfer.files].find(f=>/pdf$/i.test(f.type)||/\.pdf$/i.test(f.name));if(f)load(f);else if(e.dataTransfer.files.length)fail('That isn’t a PDF','Drop a file that ends in .pdf.')});
+$('stop').onclick=()=>{if(S.f)S.f.cancel=true};
+
+async function load(file){
+  if(!Engine.libsOk())return fail('Couldn’t start','The converter didn’t load. Check your connection and reload.');
+  if(S.f)S.f.cancel=true;
+  const f={file,title:'',author:'',cancel:false};S.f=f;
+  $('sent').hidden=true;$('senderr').hidden=true;render();
+  $('barfill').style.width='0';$('busytxt').textContent='Reading the PDF';show('busy');say('Reflowing '+file.name);
+  try{
+    const doc=await Engine.parse(f,(i,n)=>{$('barfill').style.width=(i/n*100)+'%';$('busytxt').textContent=`Page ${i} of ${n}`});
+    if(S.f!==f)return;
+    if(doc.scanned)return S.f=null,render(),fail('This PDF is scanned','Its pages are pictures, so there’s no text to reflow. Try a PDF with real text.');
+    f.doc=doc;
+    $('title').value=doc.title||'';$('author').value=doc.author||'';
+    preview();show('book');render();say(`Ready. ${doc.title}. ${S.api?'Send it to your '+DEV[S.dev].name+'.':''}`);
+  }catch(e){
+    if(S.f!==f)return;S.f=null;render();
+    if(e&&e.name==='Cancel'){show('idle');say('Stopped');return}
+    console.error(e);fail('Couldn’t read this PDF','It may be damaged or password-protected.');
+  }
+}
+
+/* ---------- on-screen preview ---------- */
+function preview(){
+  const f=S.f,b=Engine.structure(f.doc,opts());
+  const t=$('title').value.trim()||f.doc.title,a=$('author').value.trim();
+  let h=`<div class="tp"><h1>${esc(t)}</h1>${a?`<p>${esc(a)}</p>`:''}</div>`,n=0,afterHead=true;
+  for(const x of b.blocks){
+    if(++n>140)break;
+    if(x.k==='h'){h+=`<h${Math.min(3,x.lvl+1)}>${esc(x.t)}</h${Math.min(3,x.lvl+1)}>`;afterHead=true;continue}
+    if(x.k==='img'){h+=`<img src="${x.img.url}" alt="">`;continue}
+    h+=`<p${afterHead?' class="first"':''}>${esc(x.t)}</p>`;afterHead=false;
+  }
+  const p=$('pages');p.className='pages'+(S.para==='spaced'?' spaced':'');$('flow').innerHTML=h;
+  S.page=0;requestAnimationFrame(paginate);
+}
+function paginate(){
+  const fl=$('flow');if($('book').hidden)return;
+  const w=fl.clientWidth,gap=40;fl.style.columnWidth=w+'px';S.step=w+gap;
+  S.pages=Math.max(1,Math.round((fl.scrollWidth+gap)/S.step));
+  turn(0);
+}
+function turn(d){
+  S.page=Math.max(0,Math.min(S.pages-1,S.page+d));
+  $('flow').scrollLeft=S.page*S.step;
+  $('pn').textContent=`${S.page+1} / ${S.pages}${S.pages>1&&S.page===S.pages-1?'+':''}`;
+  $('pp').disabled=S.page===0;$('np').disabled=S.page===S.pages-1;
+  if(d){const sc=$('stage').parentElement;sc.classList.remove('flash');void sc.offsetWidth;sc.classList.add('flash')}
+}
+$('pp').onclick=()=>turn(-1);$('np').onclick=()=>turn(1);
+$('pages').onclick=e=>{const r=$('pages').getBoundingClientRect();turn(e.clientX-r.left<r.width/3?-1:1)};
+addEventListener('keydown',e=>{if($('book').hidden||/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))return;if(e.key==='PageDown')turn(1);if(e.key==='PageUp')turn(-1)});
+let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{goTo(S.dev,false);if(S.f&&S.f.doc)paginate()},120)});
+$('title').oninput=$('author').oninput=()=>{clearTimeout(rt);rt=setTimeout(()=>S.f&&S.f.doc&&preview(),300)};
+
+/* ---------- make the file, send it ---------- */
+async function make(){const f=S.f;f.title=$('title').value;f.author=$('author').value;return Engine.build(f,opts())}
+function saveFile(out){const a=document.createElement('a');a.href=URL.createObjectURL(out.blob);a.download=out.filename;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}
+const ascii=(s,ext)=>(s.normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z0-9._-]+/g,'_').replace(/_+/g,'_').replace(/^[_.]+|[_.]+$/g,'').slice(0,80)||'book')+ext;
+const rand=n=>{const a='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789',b=crypto.getRandomValues(new Uint8Array(n));return Array.from(b,x=>a[x%62]).join('')};
+function busyBtn(t){$('send').disabled=!!t;if(t)$('send').textContent=t;else render()}
+
+$('dl').onclick=async()=>{try{saveFile(await make());say('Downloaded')}catch(e){console.error(e);showErr('Couldn’t make the file.')}};
+function showErr(t){$('senderr').textContent=t;$('senderr').hidden=false}
+$('send').onclick=async()=>{
+  $('senderr').hidden=true;
+  if($('send').dataset.mode==='download'){
+    try{busyBtn('Making your book…');saveFile(await make());busyBtn();
+      if(S.dev==='kindle'&&S.fmt.kindle==='epub')showSent(null);else say('Downloaded')}
+    catch(e){console.error(e);busyBtn();showErr('Couldn’t make the file.')}
+    return;
+  }
+  try{
+    busyBtn('Making your book…');
+    const out=await make(),fmt=S.fmt[S.dev],ext={kepub:'.kepub.epub',epub:'.epub',mobi:'.mobi'}[fmt];
+    const name=ascii(out.filename.replace(/\.(kepub\.epub|epub|mobi)$/,''),ext);
+    const type=fmt==='mobi'?'application/x-mobipocket-ebook':'application/epub+zip';
+    busyBtn('Sending…');
+    let url;
+    if(S.api.blob){
+      const {upload}=await import('/vendor/blob-upload.js');
+      const r=await upload(`files/${rand(16)}/${name}`,out.blob,{access:'public',handleUploadUrl:'/api/upload',contentType:type,
+        onUploadProgress:p=>busyBtn(`Sending… ${Math.round(p.percentage)}%`)});
+      url=r.url;
+    }else{
+      const r=await fetch(`/api/local-upload?format=${fmt}&name=${encodeURIComponent(name)}`,{method:'POST',body:out.blob});
+      if(!r.ok)throw new Error('upload');url=(await r.json()).url;
+    }
+    const r=await fetch('/api/send',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url,name,format:fmt,size:out.blob.size,title:($('title').value.trim()||S.f.doc.title).slice(0,200),ip4:S.ip4})});
+    const j=await r.json();if(!r.ok)throw new Error(j.error||'send');
+    busyBtn();showSent(j.code);
+  }catch(e){console.error(e);busyBtn();showErr((e&&e.message&&!/^(upload|send)$/.test(e.message)&&e.message.length<120?e.message:'Couldn’t send it.')+' You can download the file instead.');$('dl').hidden=false}
+};
+function showSent(code){
+  const d=DEV[S.dev],host=location.host;
+  if(code){
+    $('senth').textContent=`Sent to your ${d.name}`;
+    $('steps').innerHTML=d.steps(host).map(s=>`<li>${s}</li>`).join('');
+    $('code').textContent=code;$('code').parentElement.hidden=false;
+    say(`Sent. On your ${d.name}, open the web browser and go to ${host}. Code ${code.split('').join(' ')}.`);
+  }else{
+    $('senth').textContent='Downloaded';
+    $('steps').innerHTML=`<li>Open <a href="https://www.amazon.com/sendtokindle" target="_blank" rel="noopener">amazon.com/sendtokindle</a>.</li><li>Drop in the file you just downloaded.</li><li>It appears on your Kindle in a minute or two.</li>`;
+    $('code').parentElement.hidden=true;say('Downloaded. Upload it at amazon.com slash send to kindle.');
+  }
+  $('sent').hidden=false;render();
+  $('sent').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'center'});
+}
+
+setDev('kobo');requestAnimationFrame(()=>goTo('kobo',false));
+</script>
+</body>
+</html>

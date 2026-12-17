@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Get your book</title>
+<style>
+/* Built for e-ink browsers: black on white, big tap targets, no motion, no web fonts. */
+body{margin:0;padding:24px 22px 40px;font-family:Georgia,serif;font-size:20px;line-height:1.4;color:#000;background:#fff}
+h1{font-size:30px;margin:0 0 4px}
+.sub{margin:0 0 22px;color:#444;font-size:17px}
+.book{border:2px solid #000;border-radius:12px;padding:16px 18px;margin:0 0 16px}
+.book b{display:block;font-size:22px;margin-bottom:2px;word-wrap:break-word}
+.book small{display:block;color:#444;font-size:16px;margin-bottom:12px}
+.dl{display:block;text-align:center;background:#000;color:#fff;text-decoration:none;font-weight:bold;font-size:22px;padding:16px;border-radius:10px}
+.dl.alt{background:#fff;color:#000;border:2px solid #000;font-size:18px;padding:10px}
+.note{font-size:16px;margin:10px 0 0}
+.empty{border:2px dashed #000;border-radius:12px;padding:18px;margin:0 0 16px}
+.empty p{margin:0 0 8px}
+button,input{font-family:inherit;font-size:20px}
+.btn{background:#fff;color:#000;border:2px solid #000;border-radius:10px;padding:12px 18px}
+.codebox{margin-top:30px;border-top:2px solid #000;padding-top:18px}
+.codebox label{display:block;font-weight:bold;margin-bottom:8px}
+.code{width:150px;text-transform:uppercase;letter-spacing:6px;font-size:26px;padding:10px;border:2px solid #000;border-radius:10px;text-align:center}
+.err{font-weight:bold;margin:10px 0 0}
+.hide{display:none}
+</style>
+</head>
+<body>
+<h1>Your books</h1>
+<p class="sub" id="sub">Looking for books sent from this Wi‑Fi…</p>
+<div id="list"></div>
+<div class="empty hide" id="empty">
+  <p><b>Nothing here yet.</b></p>
+  <p>On your phone or computer, go to <b id="host"></b>, drop in a PDF and tap <b>Send</b>. It will show up here.</p>
+  <button class="btn" id="refresh">Refresh</button>
+</div>
+<div class="codebox">
+  <label for="code">Have a code?</label>
+  <input class="code" id="code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false">
+  <button class="btn" id="go">Get book</button>
+  <p class="err hide" id="err"></p>
+</div>
+<script>
+(function(){
+  var ua=navigator.userAgent, dev=/Kindle/i.test(ua)?'kindle':/Kobo/i.test(ua)?'kobo':'other';
+  var ip4=null, polls=0, timer=null;
+  function el(id){return document.getElementById(id)}
+  function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+  function get(url,cb,ms){
+    var x=new XMLHttpRequest(),done=false;
+    x.open('GET',url,true);
+    x.onreadystatechange=function(){if(x.readyState!==4||done)return;done=true;var j=null;try{j=JSON.parse(x.responseText)}catch(e){}cb(x.status,j)};
+    if(ms)setTimeout(function(){if(!done){done=true;try{x.abort()}catch(e){}cb(0,null)}},ms);
+    x.send();
+  }
+  function size(n){return n>1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB'}
+  function ago(t){var m=Math.round((new Date().getTime()-t)/60000);return m<1?'just now':m===1?'1 minute ago':m<60?m+' minutes ago':'over an hour ago'}
+  var KIND={kepub:'Kobo book',epub:'EPUB book',mobi:'Kindle book'};
+  function fits(f){return dev==='other'||(dev==='kobo'?f!=='mobi':f==='mobi')}
+  function show(books,fromCode){
+    var h='',i,b,ok=[],no=[];
+    for(i=0;i<books.length;i++)(fits(books[i].format)?ok:no).push(books[i]);
+    books=ok.concat(no);
+    for(i=0;i<books.length;i++){
+      b=books[i];
+      h+='<div class="book"><b>'+esc(b.title||b.name)+'</b><small>'+KIND[b.format]+' · '+size(b.size)+' · '+ago(b.at)+'</small>'+
+        '<a class="dl'+(fits(b.format)?'':' alt')+'" href="'+esc(b.url)+'">Download</a>'+
+        (fits(b.format)?'<p class="note">'+(dev==='kindle'?'When it finishes, it’s in your Library.':'When it finishes, press Home. It’s in My Books.')+'</p>'
+          :'<p class="note"><b>This file is made for '+(b.format==='mobi'?'Kindle':'Kobo')+'.</b> Send it again with '+(dev==='kindle'?'Kindle':'Kobo')+' chosen.</p>')+'</div>';
+    }
+    el('list').innerHTML=h;
+    el('empty').className=books.length?'empty hide':'empty';
+    el('sub').innerHTML=books.length?(fromCode?'Here’s the book for that code.':'Sent from this Wi‑Fi in the last hour.'):'Books sent from this Wi‑Fi appear here for an hour.';
+  }
+  function load(){
+    get('/api/inbox'+(ip4?'?ip4='+encodeURIComponent(ip4):''),function(s,j){
+      if(s===200&&j){show(j.books,false);if(j.books.length){stop();return}}
+      else el('sub').innerHTML='Couldn’t check for books. Tap Refresh to try again.';
+      // keep checking for a few minutes in case the book is still on its way
+      if(++polls<20){timer=setTimeout(load,polls<6?5000:15000)}
+    },15000);
+  }
+  function stop(){if(timer)clearTimeout(timer);timer=null}
+  el('host').innerHTML=esc(location.host);
+  el('refresh').onclick=function(){stop();polls=0;el('sub').innerHTML='Looking…';load()};
+  function byCode(){
+    var c=el('code').value.toUpperCase().replace(/[^A-Z0-9]/g,'');
+    el('err').className='err hide';
+    if(c.length!==4){el('err').innerHTML='Codes are 4 letters or numbers.';el('err').className='err';return}
+    get('/api/inbox?code='+c,function(s,j){
+      if(s===200&&j){stop();show(j.books,true);window.scrollTo(0,0)}
+      else{el('err').innerHTML=(j&&j.error)||'Couldn’t check that code. Try again.';el('err').className='err'}
+    },15000);
+  }
+  el('go').onclick=byCode;
+  el('code').onkeydown=function(e){if((e||window.event).keyCode===13)byCode()};
+  var q=/[?&]code=([A-Za-z0-9]{4})/.exec(location.search);
+  if(q){el('code').value=q[1].toUpperCase();byCode()}
+  // A phone may reach us over IPv6 while this e-reader uses IPv4, so learn our IPv4 too.
+  else get('https://api.ipify.org?format=json',function(s,j){if(j&&j.ip)ip4=j.ip;load()},2500);
+})();
+</script>
+</body>
+</html>
