@@ -325,7 +325,7 @@ function thumb(seg,anim=true){const b=seg.querySelector('[aria-pressed=true]'),t
 const thumbs=a=>document.querySelectorAll('.seg').forEach(g=>thumb(g,a));
 function setDev(dev){
   if(dev===S.dev&&$('stage').parentElement.classList.contains('screen'))return;
-  S.dev=dev;
+  S.dev=dev;if(S.f&&S.f.doc&&!$('book').hidden)S.anchor=mark();
   slides.forEach(s=>{const on=s.dataset.dev===dev;s.classList.toggle('on',on);s.querySelector('.sleep').hidden=on;s.setAttribute('aria-hidden',on?'false':'true');if(on)s.querySelector('.screen').appendChild($('stage'))});
   document.querySelectorAll('.pill').forEach(p=>p.setAttribute('aria-pressed',p.dataset.dev===dev));thumb(document.querySelector('.top .seg'));
   $('prev').disabled=dev===slides[0].dataset.dev;$('next').disabled=dev===slides.at(-1).dataset.dev;
@@ -351,8 +351,13 @@ function setPara(v,anim=true){S.para=v;
 /* the default follows the PDF: whatever paragraph style it already uses */
 function setDefaultPara(v){document.querySelectorAll('[data-para]').forEach(x=>{const d=x.dataset.para===v;x.toggleAttribute('data-default',d);
   x.setAttribute('aria-label',(x.dataset.para==='spaced'?'Spaced paragraphs':'Indented paragraphs')+(d?' (default)':''))})}
-document.querySelectorAll('[data-para]').forEach(b=>b.onclick=()=>{if(S.para===b.dataset.para)return;S.paraPicked=true;setPara(b.dataset.para);$('sent').hidden=true;
-  if(S.f&&S.f.doc){S.keep=S.pages>1?S.page/(S.pages-1):0;paginate();fade($('flow'))}else fade($('sample'))});
+document.querySelectorAll('[data-para]').forEach(b=>b.onclick=()=>{if(S.para===b.dataset.para)return;
+  const book=S.f&&S.f.doc&&!$('book').hidden;
+  // keep the same words in view: anchor on the top of the page before the restyle, and keep that anchor
+  // while only the style is flipped, so toggling back and forth compares the same passage
+  if(book)S.anchor=S.paraMark||(S.paraMark=mark());
+  S.paraPicked=true;setPara(b.dataset.para);$('sent').hidden=true;
+  if(book){paginate();fade($('flow'))}else fade($('sample'))});
 ['o-clean','o-hyph','o-images'].forEach(id=>$(id).onchange=()=>{$('sent').hidden=true;if(S.f&&S.f.doc)preview()});
 $('o-cover').onchange=()=>{$('sent').hidden=true;if(S.f&&S.f.doc)preview()};
 function fade(el){el.classList.remove('fade');void el.offsetWidth;el.classList.add('fade')}
@@ -484,18 +489,44 @@ function preview(){
     if(x.k==='img'){h+=`<img src="${x.img.url}" alt="">`;continue}
     h+=`<p${afterHead?' class="first"':''}>${esc(x.t)}</p>`;afterHead=false;
   }
-  S.more=n>140;
+  S.more=n>140;S.paraMark=null;
   const p=$('pages');p.className='pages'+(S.para==='spaced'?' spaced':'');$('flow').innerHTML=h;
+  $('flow').querySelectorAll('img').forEach(i=>i.complete||i.addEventListener('load',relayout,{once:true}));
   S.keep=S.pages>1?S.page/(S.pages-1):0;requestAnimationFrame(paginate);
 }
 function paginate(){
   const fl=$('flow');if($('book').hidden)return;
   const w=fl.clientWidth,gap=40;fl.style.columnWidth=w+'px';S.step=w+gap;
   S.pages=Math.max(1,Math.round((fl.scrollWidth+gap)/S.step));
-  if(S.keep!=null){S.page=Math.round(S.keep*(S.pages-1));S.keep=null}
+  const p=S.anchor&&pageOf(S.anchor);S.anchor=null;
+  if(p!=null){S.page=p;S.keep=null}
+  else if(S.keep!=null){S.page=Math.round(S.keep*(S.pages-1));S.keep=null}
   turn(0);
 }
+/* the first word on the current page: block index + character offset, so the same text can be found after a relayout */
+function mark(){
+  const fl=$('flow'),fr=fl.getBoundingClientRect(),L=fr.left-1,R=fr.right+1,rg=document.createRange();
+  for(let i=0;i<fl.children.length;i++){
+    const el=fl.children[i],rs=[...el.getClientRects()].filter(r=>r.width||r.height);
+    if(!rs.some(r=>r.right>L&&r.left<R))continue;
+    const t=el.firstChild;if(rs[0].left>=L||!t||t.nodeType!==3||!t.length)return{i,off:0};
+    let lo=0,hi=t.length-1;   // the paragraph began on an earlier page: find its first character on this one
+    while(lo<hi){const m=(lo+hi)>>1;rg.setStart(t,m);rg.setEnd(t,m+1);if(rg.getBoundingClientRect().left>=L)hi=m;else lo=m+1}
+    return{i,off:lo};
+  }
+  return null;
+}
+function pageOf(a){
+  const fl=$('flow'),el=fl.children[a.i];if(!el)return null;
+  const t=el.firstChild;let r;
+  if(a.off&&t&&t.nodeType===3&&a.off<t.length){const rg=document.createRange();rg.setStart(t,a.off);rg.setEnd(t,a.off+1);r=rg.getBoundingClientRect()}
+  else r=el.getClientRects()[0];
+  if(!r)return null;
+  const fr=fl.getBoundingClientRect(),k=fr.width/fl.offsetWidth||1;   // the slide may still be scaled mid-transition
+  return Math.max(0,Math.floor(((r.left-fr.left)/k+fl.scrollLeft+2)/S.step));
+}
 function turn(d){
+  if(d)S.paraMark=null;   // a new page: the next paragraph-style toggle anchors here
   S.page=Math.max(0,Math.min(S.pages-1,S.page+d));
   $('flow').scrollLeft=S.page*S.step;
   $('pn').textContent=`${S.page+1} / ${S.pages}${S.more?'+':''}`;
@@ -511,6 +542,9 @@ $('pages').addEventListener('pointerup',e=>{if(sx==null)return;const dx=e.client
 $('pages').addEventListener('pointercancel',()=>sx=null);
 $('pages').onclick=e=>{if(swiped){swiped=false;return}const r=$('pages').getBoundingClientRect();turn(e.clientX-r.left<r.width/3?-1:1)};
 addEventListener('keydown',e=>{const a=document.activeElement;if($('book').hidden||/INPUT|SELECT|TEXTAREA/.test(a.tagName)||car.contains(a))return;if(e.key==='PageDown'||e.key==='ArrowRight')turn(1);if(e.key==='PageUp'||e.key==='ArrowLeft')turn(-1)});
+/* images and the book font can arrive after the first layout: lay out again, keeping the same words in view */
+let rl=0;function relayout(){if(rl)return;rl=requestAnimationFrame(()=>{rl=0;if(S.f&&S.f.doc&&!$('book').hidden){S.anchor=mark();paginate()}})}
+document.fonts&&document.fonts.addEventListener('loadingdone',relayout);
 let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{goTo(S.dev,false);thumbs(false);if(S.f&&S.f.doc)paginate()},120)});
 let tt;$('title').oninput=$('author').oninput=()=>{clearTimeout(tt);tt=setTimeout(()=>{const f=S.f;if(!f||!f.doc)return;preview();
   // remember edits with the PDF, so a later send (or a batch) uses them too
