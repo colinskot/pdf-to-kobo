@@ -10,7 +10,7 @@ export default async function handler(req, res) {
       if (r.expired) return json(res, 410, { error: 'That code has expired.' });
       return json(res, 200, { books: [pick(r)] });
     }
-    const books = await inbox(networks(req, req.query.ip4));
+    const books = await inbox(networks(req, req.query.ip4proof));
     json(res, 200, { books: books.map(pick) });
   } catch {
     json(res, 500, { error: 'Something went wrong. Try again.' });

@@ -12,7 +12,7 @@ PDFs keep their printed page layout, so on an e-reader you get long lines of tin
    - **Kobo:** More → Beta features → Web browser. The book lands in My Books.
    - **Kindle:** ⋮ → Web Browser. The book lands in your Library.
 
-There is no account and no pairing step. The e-reader shows the books sent from the **same Wi-Fi** in the last hour. If the phone and e-reader are on different networks (say the phone is on cellular), every send also gets a 4-character code you can type on the e-reader instead.
+There is no account and no pairing step. The e-reader shows the books sent from the **same Wi-Fi** in the last hour. If the phone and e-reader are on different networks (say the phone is on cellular), every send also gets a 6-character code you can type on the e-reader instead. Codes work for an hour.
 
 ## What it makes
 
@@ -30,15 +30,18 @@ Checked so far: the EPUBs pass [EPUBCheck](https://github.com/w3c/epubcheck) 5.1
 
 - The PDF is converted in your browser and never uploaded. Only the finished ebook is sent, and only when you tap Send.
 - Sent books are stored in Vercel Blob and delete themselves after a day. They appear on e-readers on your network for an hour.
-- Networks are matched by a salted hash of the public IP address. The IP itself is not stored.
+- Networks are matched by a keyed hash of the public IP address. The IP itself is not stored.
+- An e-reader sees only books sent from its own public IP address. On shared networks (a café, a campus, some mobile carriers) that can include other people's books, and they can see yours.
 - Anyone who knows a book's link or code can download it until it's deleted. Don't send anything private.
 
 ## Host it on Vercel (free)
 
 1. Import this repo at [vercel.com/new](https://vercel.com/new). There is no build step, and the defaults work.
 2. In the project, open **Storage → Create → Blob** and connect the store to the project. This sets `BLOB_READ_WRITE_TOKEN`.
-3. Optional: add a `NETWORK_SALT` environment variable with any random text.
+3. Optional: add a `NETWORK_SALT` environment variable with any long random text. Without it, the Blob token is used as the secret.
 4. Redeploy. Use a short domain if you can, because you'll type it on the e-reader.
+5. Protect your bill. Under **Firewall → Rules**, add a rate limit rule for requests whose path starts with `/api/`, for example 30 requests per minute per IP, then deny. Rate limiting is available on all plans. Also set a spend limit or usage alerts under **Settings → Billing**. Without these, anyone can run up storage operations by calling the API in a loop.
+6. Optional, for phones on IPv6: if your phone reaches the site over IPv6 while the e-reader uses IPv4, they won't match by network, and you'll need the code. To fix that, add a subdomain of your site's domain (for example `v4.example.com`) to the project with **only an A record, no AAAA record**, then set `IPV4_HOST=v4.example.com` and redeploy. Both pages fetch `/api/whoami` from it, which signs the IPv4 address it sees. The server only trusts that signed proof, so nobody can claim someone else's address. It must be a subdomain of the site's own domain, because only pages on that domain may read the proof.
 
 Without a Blob store the page still works as a converter with a **Download** button. It just can't send.
 
@@ -50,6 +53,12 @@ npm install
 
 ```bash
 npm run dev
+```
+
+Run the tests (also run by GitHub Actions on every pull request):
+
+```bash
+npm test
 ```
 
 Then open http://localhost:3000. Locally, books are kept in a `.data/` folder instead of Vercel Blob. Any e-reader on the same Wi-Fi can open `http://<your computer's IP>:3000/r` to try the download step.
@@ -77,7 +86,7 @@ Then open http://localhost:3000. Locally, books are kept in a `.data/` folder in
 - `public/reader.html`: the page e-readers see at `/r`. It is plain ES5 for old e-reader browsers.
 - `public/engine.js`: the PDF → EPUB / Kobo EPUB / MOBI converter. It runs in the browser.
 - `public/vendor/blob-upload.js`: Vercel Blob's browser upload helper, bundled with `npm run build:vendor`.
-- `api/`: small serverless functions.
+- `api/`: small serverless functions. `send` and `inbox` record and list books, `upload` issues upload tokens, `whoami` signs the IPv4 address it sees.
   - `upload`: lets the browser upload straight to Blob.
   - `send`: records a sent book for its network and gives it a code.
   - `inbox`: lists books for the e-reader's network, or finds one by code.

@@ -23,7 +23,7 @@ button,input{font-family:inherit;font-size:20px}
 .btn{background:#fff;color:#000;border:2px solid #000;border-radius:10px;padding:12px 18px}
 .codebox{margin-top:30px;border-top:2px solid #000;padding-top:18px}
 .codebox label{display:block;font-weight:bold;margin-bottom:8px}
-.code{width:150px;text-transform:uppercase;letter-spacing:6px;font-size:26px;padding:10px;border:2px solid #000;border-radius:10px;text-align:center}
+.code{width:200px;text-transform:uppercase;letter-spacing:6px;font-size:26px;padding:10px;border:2px solid #000;border-radius:10px;text-align:center}
 .err{font-weight:bold;margin:10px 0 0}
 .hide{display:none}
 </style>
@@ -39,14 +39,14 @@ button,input{font-family:inherit;font-size:20px}
 </div>
 <div class="codebox">
   <label for="code">Have a code?</label>
-  <input class="code" id="code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false">
+  <input class="code" id="code" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false">
   <button class="btn" id="go">Get book</button>
   <p class="err hide" id="err"></p>
 </div>
 <script>
 (function(){
   var ua=navigator.userAgent, dev=/Kindle/i.test(ua)?'kindle':/Kobo/i.test(ua)?'kobo':'other';
-  var ip4=null, polls=0, timer=null;
+  var ip4proof=null, polls=0, timer=null;
   function el(id){return document.getElementById(id)}
   function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
   function get(url,cb,ms){
@@ -76,7 +76,7 @@ button,input{font-family:inherit;font-size:20px}
     el('sub').innerHTML=books.length?(fromCode?'Here’s the book for that code.':'Sent from this Wi‑Fi in the last hour.'):'Books sent from this Wi‑Fi appear here for an hour.';
   }
   function load(){
-    get('/api/inbox'+(ip4?'?ip4='+encodeURIComponent(ip4):''),function(s,j){
+    get('/api/inbox'+(ip4proof?'?ip4proof='+encodeURIComponent(ip4proof):''),function(s,j){
       if(s===200&&j){show(j.books,false);if(j.books.length){stop();return}}
       else el('sub').innerHTML='Couldn’t check for books. Tap Refresh to try again.';
       // keep checking for a few minutes in case the book is still on its way
@@ -89,7 +89,7 @@ button,input{font-family:inherit;font-size:20px}
   function byCode(){
     var c=el('code').value.toUpperCase().replace(/[^A-Z0-9]/g,'');
     el('err').className='err hide';
-    if(c.length!==4){el('err').innerHTML='Codes are 4 letters or numbers.';el('err').className='err';return}
+    if(c.length!==6){el('err').innerHTML='Codes are 6 letters or numbers.';el('err').className='err';return}
     get('/api/inbox?code='+c,function(s,j){
       if(s===200&&j){stop();show(j.books,true);window.scrollTo(0,0)}
       else{el('err').innerHTML=(j&&j.error)||'Couldn’t check that code. Try again.';el('err').className='err'}
@@ -97,10 +97,13 @@ button,input{font-family:inherit;font-size:20px}
   }
   el('go').onclick=byCode;
   el('code').onkeydown=function(e){if((e||window.event).keyCode===13)byCode()};
-  var q=/[?&]code=([A-Za-z0-9]{4})/.exec(location.search);
+  var q=/[?&]code=([A-Za-z0-9]{6})/.exec(location.search);
   if(q){el('code').value=q[1].toUpperCase();byCode()}
-  // A phone may reach us over IPv6 while this e-reader uses IPv4, so learn our IPv4 too.
-  else get('https://api.ipify.org?format=json',function(s,j){if(j&&j.ip)ip4=j.ip;load()},2500);
+  // A phone may reach us over IPv6 while this e-reader uses IPv4, so get a signed note of our IPv4 too.
+  else get('/api/config',function(s,c){
+    if(!(c&&c.ipv4))return load();
+    get('https://'+c.ipv4+'/api/whoami',function(s,j){if(j&&j.proof)ip4proof=j.proof;load()},2500);
+  },5000);
 })();
 </script>
 </body>
