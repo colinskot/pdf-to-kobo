@@ -61,17 +61,18 @@ button{cursor:pointer}
 .slide::after{content:"";position:absolute;left:50%;bottom:-18px;width:calc(var(--dh)*.62);height:26px;translate:-50% 0;border-radius:50%;background:radial-gradient(closest-side,light-dark(rgba(50,30,10,.38),rgba(0,0,0,.7)),transparent);filter:blur(4px);z-index:-1}
 .slide:not(.on){transform:scale(.8);opacity:.5}
 .slide:not(.on) .dev{cursor:pointer}
-.dev{position:relative;height:var(--dh);aspect-ratio:var(--ar);border-radius:var(--r);padding:var(--pad);
+.dev{--u:calc(var(--dh)*var(--ar)/100);position:relative;height:var(--dh);aspect-ratio:var(--ar);border-radius:var(--r);padding:var(--pad);
   background:linear-gradient(155deg,var(--b1),var(--b2) 38%,var(--b3));
   box-shadow:inset 0 1.5px 1px rgba(255,255,255,.22),inset 0 -2px 4px rgba(0,0,0,.55),inset 1px 0 1px rgba(255,255,255,.07),
     0 2px 3px rgba(20,12,4,.3),0 22px 40px -16px rgba(40,24,8,.55),0 70px 90px -50px rgba(40,24,8,.5)}
 .dev::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
   background:linear-gradient(118deg,rgba(255,255,255,.10) 0 26%,transparent 26.3% 100%)}
-.kobo{--ar:.86;--r:28px;--b1:#46433F;--b2:#24221F;--b3:#171614;--pad:5% 15.5% 5% 5%}
+/* bezel widths are in hundredths of the device's own width (--u): plain % padding would follow the slide's width instead */
+.kobo{--ar:.86;--r:28px;--b1:#46433F;--b2:#24221F;--b3:#171614;--pad:calc(5*var(--u)) calc(15.5*var(--u)) calc(5*var(--u)) calc(5*var(--u))}
 .kobo .keys{position:absolute;right:5.6%;top:36%;width:4%;height:22%;display:flex;flex-direction:column;justify-content:space-between}
 .kobo .keys b{display:block;height:44%;border-radius:99px;background:linear-gradient(90deg,#2B2926,#3B3835);box-shadow:inset 0 1px 1px rgba(255,255,255,.12),0 1px 1px rgba(0,0,0,.5)}
-.kindle{--ar:.72;--r:24px;--b1:#3A3A3B;--b2:#19191A;--b3:#0E0E0F;--pad:5.5% 5.5% 12% 5.5%}
-.other{--ar:.7;--r:20px;--b1:#F7F5F0;--b2:#E4E0D8;--b3:#CFCAC0;--pad:6% 6% 15% 6%}
+.kindle{--ar:.72;--r:24px;--b1:#3A3A3B;--b2:#19191A;--b3:#0E0E0F;--pad:calc(5.5*var(--u)) calc(5.5*var(--u)) calc(12*var(--u)) calc(5.5*var(--u))}
+.other{--ar:.7;--r:20px;--b1:#F7F5F0;--b2:#E4E0D8;--b3:#CFCAC0;--pad:calc(6*var(--u)) calc(6*var(--u)) calc(15*var(--u)) calc(6*var(--u))}
 .other .pad{position:absolute;left:30%;right:30%;bottom:4.6%;height:6%;display:flex;gap:8%}
 .other .pad b{flex:1;border-radius:99px;background:linear-gradient(180deg,#D6D1C7,#EAE6DE);box-shadow:inset 0 1px 2px rgba(0,0,0,.18),0 1px 0 rgba(255,255,255,.8)}
 .top{position:relative;z-index:1;margin-bottom:1vh}
@@ -125,7 +126,7 @@ button{cursor:pointer}
 .pages h2+p,.pages h3+p,.pages p.first{text-indent:0}
 .pages.spaced p{text-indent:0;margin:0 0 .9em}
 .pages img{max-width:100%;max-height:60%;display:block;margin:.6em auto}
-.foot{display:flex;align-items:center;justify-content:space-between;width:100%;padding:2% 4% 3%;font:12px var(--ui);color:#5F594F;font-variant-numeric:tabular-nums}
+.foot{display:flex;white-space:nowrap;align-items:center;justify-content:space-between;width:100%;padding:2% 4% 3%;font:12px var(--ui);color:#5F594F;font-variant-numeric:tabular-nums}
 .foot button{border:0;background:none;min-width:36px;height:36px;font-size:18px;color:#24211C;border-radius:6px}
 .foot button:disabled{opacity:.25}
 .fade{animation:fade .2s ease-out}
@@ -204,6 +205,9 @@ main{width:100%;max-width:440px;padding:0 22px;display:flex;flex-direction:colum
 .rm:disabled{visibility:hidden}
 .lib-act{display:grid;justify-items:center;gap:6px;padding:8px 6px 4px;border-top:1px solid var(--hair);margin-top:2px}
 .lib .fine{margin:0;padding:2px 8px 4px}
+/* phones turned sideways (kept last so it overrides the rules above): too short to fit device and controls together, so the device gets the height and the controls sit a short scroll below */
+@media (orientation:landscape) and (max-height:500px){:root{--dh:min(calc(100svh - 96px),calc((var(--cw)*var(--sw) - 16px)/.86))}body{justify-content:flex-start;padding-top:12px}
+  .drop{margin-top:0;gap:8px;padding:12px 14px 10px}.st-idle strong{font-size:15px;white-space:nowrap}.foot{padding:2% 1% 3%;font-size:11px}.st-idle .doc{width:44px;height:56px}.st-idle .doc::before{left:9px;right:9px;top:12px;box-shadow:0 7px 0 #2A2722,0 14px 0 #2A2722,0 21px 0 #BDB6AA}.st-idle .doc::after{width:26px;height:26px;right:-12px;bottom:-10px;background-size:14px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
@@ -453,7 +457,12 @@ async function open(id){
   catch(e){
     if(S.f!==f)return;S.f=null;S.id=null;render();renderLib();
     if(e&&e.name==='Cancel'){show('idle');say('Stopped');return}
-    console.error(e);return fail('Couldn’t read this PDF','It may be damaged or password-protected.');
+    console.error(e);const n=e&&e.name,m=String(e&&e.message||e||'').slice(0,140);
+    if(n==='PasswordException')fail('This PDF has a password','Open it in a PDF app, save a copy without the password, and try that.');
+    else if(n==='InvalidPDFException')fail('This file isn’t a readable PDF','It may be damaged or only partly downloaded. Download it again and retry.');
+    else if(n==='FileReadError')fail('Couldn’t open the file','If it lives in iCloud or another cloud drive, save it to your device first.');
+    else fail('Couldn’t read this PDF','Something went wrong while reading it'+(m?` (${m})`:'')+'.');
+    return;
   }
   if(S.f!==f)return;
   if(f.doc.scanned)return S.f=null,S.id=null,render(),renderLib(),fail('This PDF is scanned','Its pages are pictures, so there’s no text to reflow. Try a PDF with real text.');
