@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "node dev/server.mjs",
     "build:vendor": "esbuild dev/blob-entry.js --bundle --format=esm --minify --platform=browser --outfile=public/vendor/blob-upload.js",
-    "build:artifact": "node dev/build-artifact.mjs"
+    "build:artifact": "node dev/build-artifact.mjs",
+    "test": "node --test test/*.test.mjs"
   },
   "repository": {
     "type": "git",
@@ -22,7 +23,10 @@
     "@vercel/blob": "^2.9.0"
   },
   "devDependencies": {
-    "esbuild": "^0.28.2"
+    "esbuild": "^0.28.2",
+    "jszip": "3.10.1",
+    "pdfjs-dist": "3.11.174",
+    "playwright": "1.63.0"
   },
   "type": "module",
   "private": true
