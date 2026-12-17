@@ -9,10 +9,14 @@
 <meta name="description" content="Drop a PDF and get a real ebook for your Kobo or Kindle.">
 <script>/* E-readers go straight to the download page. */
 if(/Kobo|Kindle|Tolino|PocketBook/i.test(navigator.userAgent)&&!/Silk|Android [4-9]|Android 1\d/i.test(navigator.userAgent))location.replace('/r'+location.search);</script>
-<script>/* Light by day, dark by night on the visitor's own clock (day is 7:00 to 19:00). Without scripts the system setting applies.
-One timer flips it at the next 7:00 or 19:00 if the page is still open. */
-(function theme(){var d=new Date(),h=d.getHours(),day=h>=7&&h<19,n=new Date(d);document.documentElement.style.colorScheme=day?'light':'dark';
-n.setHours(day?19:7,0,0,0);if(n<=d)n.setDate(n.getDate()+1);setTimeout(theme,n-d+1000)})();</script>
+<script>/* Theme: the visitor's choice (Light or Dark, kept in localStorage), or Auto: light by day, dark by night on their own clock
+(day is 7:00 to 19:00), with one timer that flips it at the next 7:00 or 19:00. Set before first paint. Without scripts the system setting applies. */
+(function(){var t;function pref(){try{return localStorage.getItem('theme')}catch(e){}}
+function apply(){clearTimeout(t);var p=pref(),d=new Date(),h=d.getHours(),day=h>=7&&h<19,n=new Date(d);
+  if(p==='light'||p==='dark'){document.documentElement.style.colorScheme=p;return}
+  document.documentElement.style.colorScheme=day?'light':'dark';n.setHours(day?19:7,0,0,0);if(n<=d)n.setDate(n.getDate()+1);t=setTimeout(apply,n-d+1000)}
+window.setTheme=function(p){try{p==='auto'?localStorage.removeItem('theme'):localStorage.setItem('theme',p)}catch(e){}apply()};
+window.getTheme=function(){var p=pref();return p==='light'||p==='dark'?p:'auto'};apply()})();</script>
 <link rel="preload" href="/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/literata.woff2" as="font" type="font/woff2" crossorigin>
 <style>
@@ -156,6 +160,10 @@ main{width:100%;max-width:440px;padding:0 22px;display:flex;flex-direction:colum
 .chk input:checked{background:var(--acc)}
 .chk input:checked::before{transform:translateX(16px)}
 .chk{cursor:pointer}
+.theme{display:flex!important;align-items:center;justify-content:space-between;gap:10px!important;font-size:14px!important;color:var(--ink)!important}
+.theme .seg{height:38px;padding:3px;background:var(--hair)}
+.theme .seg button{padding:0 12px;font-size:14px}
+.theme .thumb{top:3px;bottom:3px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .fine{font-size:12px;color:var(--muted);margin:2px 0 0;text-align:center;text-wrap:balance}
 
@@ -218,6 +226,7 @@ main{width:100%;max-width:440px;padding:0 22px;display:flex;flex-direction:colum
 
   <div class="opts glass" id="opts" hidden>
     <div class="two"><label>Title<input type="text" id="title" placeholder="From the PDF"></label><label>Author<input type="text" id="author" placeholder="From the PDF"></label></div>
+    <div class="theme"><span id="theme-l">Appearance</span><span class="seg" role="group" aria-labelledby="theme-l"><i class="thumb" aria-hidden="true"></i><button data-theme="auto" aria-pressed="true" title="Light by day, dark by night">Auto</button><button data-theme="light" aria-pressed="false">Light</button><button data-theme="dark" aria-pressed="false">Dark</button></span></div>
     <label class="chk"><input type="checkbox" id="o-clean" checked>Remove page numbers and headers</label>
     <label class="chk"><input type="checkbox" id="o-hyph" checked>Join words split across lines</label>
     <label class="chk"><input type="checkbox" id="o-images" checked>Keep picture-only pages</label>
@@ -446,7 +455,11 @@ function showSent(code){
   $('sent').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'nearest'});
 }
 $('infobtn').onclick=()=>{const h=$('how'),open=h.hidden;h.hidden=!open;$('infobtn').setAttribute('aria-expanded',open);if(open)fade2(h)};
-$('morebtn').onclick=()=>{const o=$('opts'),open=o.hidden;o.hidden=!open;$('morebtn').setAttribute('aria-expanded',open);if(open)fade2(o)};
+$('morebtn').onclick=()=>{const o=$('opts'),open=o.hidden;o.hidden=!open;$('morebtn').setAttribute('aria-expanded',open);if(open){fade2(o);thumb(o.querySelector('.seg'),false)}};
+/* appearance: Auto follows the clock; Light or Dark sticks on this device */
+function showTheme(v,anim){document.querySelectorAll('[data-theme]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.theme===v));thumb(document.querySelector('.theme .seg'),anim)}
+document.querySelectorAll('[data-theme]').forEach(b=>b.onclick=()=>{setTheme(b.dataset.theme);showTheme(b.dataset.theme,true);say((b.dataset.theme==='auto'?'Automatic':b.dataset.theme==='light'?'Light':'Dark')+' appearance')});
+showTheme(getTheme(),false);
 function fade2(el){el.classList.remove('pop');void el.offsetWidth;el.classList.add('pop')}
 
 setDev('kobo');requestAnimationFrame(()=>{goTo('kobo',false);aim=null;thumbs(false)});
