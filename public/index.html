@@ -15,7 +15,7 @@ if(/Kobo|Kindle|Tolino|PocketBook/i.test(navigator.userAgent)&&!/Silk|Android [4
 --page:light-dark(#E8DFD1,#12110F);--lit:light-dark(rgba(255,249,238,.9),rgba(160,180,225,.10));--leaf:light-dark(rgba(70,62,40,.16),rgba(0,0,0,.35));
 --card:light-dark(rgba(255,252,246,.72),rgba(36,34,31,.72));--ink:light-dark(#24211C,#EEEAE2);--muted:light-dark(#7A7268,#A29C92);--hair:light-dark(rgba(60,45,25,.14),rgba(255,255,255,.10));
 --paper:#EFECE4;--acc:light-dark(#DE5A3E,#FF8A6E);--acc2:light-dark(#C9452B,#FF9F86);--on-acc:light-dark(#fff,#2A100A);--ok:light-dark(#2D7A4E,#6CCB94);--bad:light-dark(#B3261E,#FF8A7D);
---ui:Inter,system-ui,sans-serif;--book:Literata,Georgia,serif;
+--ui:Inter,system-ui,sans-serif;--book:Literata,Georgia,serif;--ctl:46px;
 --cw:min(100vw,860px);--sw:.74;--dh:min(66vh,560px,calc((var(--cw)*var(--sw) - 16px)/.86))}
 @media (min-width:700px){:root{--sw:.52}}
 *{box-sizing:border-box;min-width:0}
@@ -67,6 +67,10 @@ button{cursor:pointer}
 .kobo .keys{position:absolute;right:5.6%;top:36%;width:4%;height:22%;display:flex;flex-direction:column;justify-content:space-between}
 .kobo .keys b{display:block;height:44%;border-radius:99px;background:linear-gradient(90deg,#2B2926,#3B3835);box-shadow:inset 0 1px 1px rgba(255,255,255,.12),0 1px 1px rgba(0,0,0,.5)}
 .kindle{--ar:.72;--r:24px;--b1:#3A3A3B;--b2:#19191A;--b3:#0E0E0F;--pad:5.5% 5.5% 12% 5.5%}
+.other{--ar:.7;--r:20px;--b1:#F7F5F0;--b2:#E4E0D8;--b3:#CFCAC0;--pad:6% 6% 15% 6%}
+.other .pad{position:absolute;left:30%;right:30%;bottom:4.6%;height:6%;display:flex;gap:8%}
+.other .pad b{flex:1;border-radius:99px;background:linear-gradient(180deg,#D6D1C7,#EAE6DE);box-shadow:inset 0 1px 2px rgba(0,0,0,.18),0 1px 0 rgba(255,255,255,.8)}
+.top{position:relative;z-index:1;margin-bottom:1vh}
 .kindle .chin{position:absolute;left:43%;right:43%;bottom:5.4%;height:3px;border-radius:9px;background:#2A2A2B;box-shadow:inset 0 1px 1px rgba(0,0,0,.6)}
 .screen{position:relative;width:100%;height:100%;border-radius:4px;overflow:hidden;color:#24211C;
   background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),linear-gradient(160deg,#F4F2EC,#E8E5DC);
@@ -81,7 +85,10 @@ button{cursor:pointer}
 /* ---------- the live screen (moves into whichever device is chosen) ---------- */
 #stage{position:absolute;inset:0;display:flex;flex-direction:column}
 .st{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:9% 10%}
-.st-idle{cursor:pointer;gap:18px}
+.st-idle{cursor:pointer;padding:0}
+.sample{position:absolute;inset:0;padding:9%;opacity:.42;font:400 clamp(10.5px,1.62vh,14.5px)/1.55 var(--book);hyphens:auto;-webkit-hyphens:auto;text-align:left;overflow:hidden;-webkit-mask-image:linear-gradient(#000 45%,transparent 80%);mask-image:linear-gradient(#000 45%,transparent 80%)}
+.sample h2{margin-top:.2em}
+.drop{position:relative;display:flex;flex-direction:column;align-items:center;gap:16px;padding:20px 26px 18px;margin-top:62%;border-radius:18px;background:rgba(244,242,236,.86);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);box-shadow:0 10px 30px -12px rgba(40,24,8,.35),0 0 0 1px rgba(0,0,0,.06)}
 .st-idle .doc{width:64px;height:80px;border-radius:7px;border:2px solid #2A2722;position:relative;background:rgba(255,255,255,.35);transition:transform .3s cubic-bezier(.2,.8,.2,1)}
 .st-idle .doc::before{content:"";position:absolute;left:12px;right:12px;top:17px;height:2px;background:#2A2722;box-shadow:0 9px 0 #2A2722,0 18px 0 #2A2722,0 27px 0 #BDB6AA}
 .st-idle .doc::after{content:"";position:absolute;right:-16px;bottom:-14px;width:34px;height:34px;border-radius:50%;background:var(--acc) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 3v9M4 8l4 4 4-4' fill='none' stroke='white' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/18px no-repeat;box-shadow:0 4px 10px -3px rgba(200,70,40,.6)}
@@ -101,6 +108,8 @@ button{cursor:pointer}
 .pages{flex:1;width:100%;overflow:hidden;padding:9% 9% 0}
 .flow{height:100%;overflow:hidden;column-fill:auto;column-gap:40px;font:400 clamp(10.5px,1.62vh,14.5px)/1.55 var(--book);hyphens:auto;-webkit-hyphens:auto}
 .pages h1,.pages h2,.pages h3{font-weight:600;line-height:1.25;break-after:avoid}
+.pages .cov{break-after:column;height:100%;display:grid;place-items:center}
+.pages .cov img{max-height:100%;max-width:100%;margin:0;box-shadow:0 2px 10px rgba(0,0,0,.25)}
 .pages .tp{break-after:column;text-align:center;padding-top:32%}
 .pages .tp h1{font-size:1.7em;margin:0 0 .5em}.pages .tp p{text-indent:0;color:#7A7268}
 .pages h2{font-size:1.35em;margin:1.2em 0 .6em}.pages h3{font-size:1.1em;margin:1em 0 .4em}
@@ -118,14 +127,14 @@ button{cursor:pointer}
 main{width:100%;max-width:440px;padding:0 22px;display:flex;flex-direction:column;align-items:center;gap:14px}
 .glass{background:var(--card);border:1px solid var(--hair);backdrop-filter:blur(16px) saturate(1.2);-webkit-backdrop-filter:blur(16px) saturate(1.2);box-shadow:0 1px 0 rgba(255,255,255,.4) inset,0 8px 24px -14px rgba(40,24,8,.4)}
 .row{display:flex;align-items:center;justify-content:center;gap:10px}
-.seg{display:inline-flex;border-radius:99px;padding:4px;gap:2px}
-.seg button{border:0;background:none;border-radius:99px;padding:7px 16px;font-weight:500;color:var(--muted);display:grid;place-items:center}
+.seg{display:inline-flex;height:var(--ctl);border-radius:99px;padding:4px;gap:2px}
+.seg button{border:0;background:none;border-radius:99px;padding:0 16px;font-weight:500;color:var(--muted);display:grid;place-items:center}
 .seg button[aria-pressed=true]{background:var(--ink);color:light-dark(#F6F1E8,#151412)}
-.seg.icons button{padding:7px 12px}
-.round{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;color:var(--muted);border:1px solid var(--hair)}
+.seg.icons button{padding:0 12px}
+.round{width:var(--ctl);height:var(--ctl);border-radius:50%;display:grid;place-items:center;color:var(--muted);border:1px solid var(--hair)}
 .round[aria-expanded=true]{color:var(--ink)}
 .actions{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%}
-.go{width:100%;max-width:320px;border:0;border-radius:16px;background:linear-gradient(180deg,var(--acc),var(--acc2));color:var(--on-acc);font-weight:600;font-size:17px;padding:15px 20px;box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 10px 24px -10px var(--acc)}
+.go{width:100%;max-width:320px;border:0;border-radius:16px;background:linear-gradient(180deg,var(--acc),var(--acc2));color:var(--on-acc);font-weight:600;font-size:16px;height:var(--ctl);padding:0 20px;box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 10px 24px -10px var(--acc)}
 .go:hover{filter:brightness(1.05)}
 .go:disabled{opacity:.7;cursor:progress}
 .mini{display:flex;gap:4px}
@@ -156,12 +165,18 @@ main{width:100%;max-width:440px;padding:0 22px;display:flex;flex-direction:colum
 <body>
 <div class="room" aria-hidden="true"></div>
 <h1 class="sr">PDF to e-reader</h1>
+<nav class="top" aria-label="E-reader">
+  <span class="seg glass">
+    <button class="pill" data-dev="kobo" aria-pressed="true">Kobo</button><button class="pill" data-dev="kindle" aria-pressed="false">Kindle</button><button class="pill" data-dev="other" aria-pressed="false">Other</button>
+  </span>
+</nav>
 
 <div class="wrap" id="wrap">
   <button class="arrow l" id="prev" aria-label="Previous e-reader"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
   <div class="car" id="car" aria-label="Choose your e-reader">
     <div class="slide" data-dev="kobo"><div class="dev kobo"><div class="screen"><div class="sleep">Kobo</div></div><span class="keys" aria-hidden="true"><b></b><b></b></span></div></div>
     <div class="slide" data-dev="kindle"><div class="dev kindle"><div class="screen"><div class="sleep">Kindle</div></div><span class="chin" aria-hidden="true"></span></div></div>
+    <div class="slide" data-dev="other"><div class="dev other"><div class="screen"><div class="sleep">E-reader</div></div><span class="pad" aria-hidden="true"><b></b><b></b></span></div></div>
   </div>
   <button class="arrow r" id="next" aria-label="Next e-reader"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 </div>
@@ -169,7 +184,8 @@ main{width:100%;max-width:440px;padding:0 22px;display:flex;flex-direction:colum
 <!-- the live screen; script moves it into the chosen device -->
 <div id="stage">
   <div class="st st-idle" id="idle" role="button" tabindex="0" aria-label="Choose a PDF">
-    <div class="doc" aria-hidden="true"></div><strong><span class="mouse">Drop a PDF</span><span class="touch">Add a PDF</span></strong>
+    <div class="pages sample" id="sample" aria-hidden="true"><h2>The Lighthouse Keeper</h2><p class="first">Every evening at six, Marta climbed the hundred and twelve steps to the lamp room, counting them out loud the way her father had taught her.</p><p>The sea below was the colour of slate. Gulls sat on the rail and watched her work, as if they were checking that she did it properly.</p><p>She wiped the great lens, trimmed the wick and wrote the time in the log, in the same small, careful hand she used for everything.</p><p>When the light finally turned, it swept across the water and the dark shapes of the islands, and for a moment the whole bay seemed to hold its breath.</p><p>Later, with the kettle on, she would read until the wind dropped and the windows stopped rattling in their frames.</p></div>
+    <div class="drop"><div class="doc" aria-hidden="true"></div><strong><span class="mouse">Drop a PDF</span><span class="touch">Add a PDF</span></strong></div>
   </div>
   <div class="st st-busy" id="busy" hidden><div class="bar"><i id="barfill"></i></div><span id="busytxt"></span><button class="ghost" id="stop" aria-label="Stop">✕</button></div>
   <div class="st st-err" id="err" hidden><strong id="errh">That didn’t work</strong><span id="errt"></span><button class="ghost" id="again">Try another</button></div>
@@ -182,9 +198,6 @@ main{width:100%;max-width:440px;padding:0 22px;display:flex;flex-direction:colum
 
 <main>
   <div class="row">
-    <span class="seg glass" role="group" aria-label="E-reader">
-      <button class="pill" data-dev="kobo" aria-pressed="true">Kobo</button><button class="pill" data-dev="kindle" aria-pressed="false">Kindle</button>
-    </span>
     <span class="seg icons glass" role="group" aria-label="Paragraph style">
       <button data-para="indent" aria-pressed="true" aria-label="Indented paragraphs" title="Indented paragraphs"><svg width="20" height="16" viewBox="0 0 20 16" aria-hidden="true"><path d="M6 2h13M1 6h18M1 10h18M1 14h11" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
       <button data-para="spaced" aria-pressed="false" aria-label="Spaced paragraphs" title="Spaced paragraphs"><svg width="20" height="16" viewBox="0 0 20 16" aria-hidden="true"><path d="M1 2h18M1 5.5h12M1 10.5h18M1 14h12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
@@ -231,8 +244,10 @@ const DEV={
   kobo:{name:'Kobo',fmts:[['kepub','Kobo EPUB (best on Kobo)'],['epub','Plain EPUB']],
     how:'On your Kobo: More › Beta features › Web browser'},
   kindle:{name:'Kindle',fmts:[['mobi','Kindle MOBI (sends straight to Kindle)'],['epub','EPUB, for Amazon’s Send to Kindle']],
-    how:'On your Kindle: ⋮ › Web Browser'}};
-const S={dev:'kobo',fmt:{kobo:'kepub',kindle:'mobi'},para:'indent',f:null,page:0,pages:1,api:null,ip4:null};
+    how:'On your Kindle: ⋮ › Web Browser'},
+  other:{name:'e-reader',fmts:[['epub','EPUB']],
+    how:'Open your e-reader’s web browser'}};
+const S={dev:'kobo',fmt:{kobo:'kepub',kindle:'mobi',other:'epub'},para:'indent',f:null,page:0,pages:1,api:null,ip4:null};
 const opts=()=>({fmt:S.fmt[S.dev],para:S.para,clean:$('o-clean').checked,hyph:$('o-hyph').checked,images:$('o-images').checked,cover:$('o-cover').checked});
 const say=t=>{$('live').textContent='';setTimeout(()=>$('live').textContent=t,30)};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -265,9 +280,10 @@ car.addEventListener('keydown',e=>{if(e.key==='ArrowLeft')$('prev').click();if(e
 
 function fillFmt(){const d=DEV[S.dev];$('fmt').innerHTML=d.fmts.map(([v,l])=>`<option value="${v}"${S.fmt[S.dev]===v?' selected':''}>${l}</option>`).join('')}
 $('fmt').onchange=()=>{S.fmt[S.dev]=$('fmt').value;$('sent').hidden=true;render()};
-document.querySelectorAll('[data-para]').forEach(b=>b.onclick=()=>{S.para=b.dataset.para;document.querySelectorAll('[data-para]').forEach(x=>x.setAttribute('aria-pressed',x===b));$('sent').hidden=true;if(S.f&&S.f.doc)preview()});
+document.querySelectorAll('[data-para]').forEach(b=>b.onclick=()=>{S.para=b.dataset.para;$('sample').classList.toggle('spaced',S.para==='spaced');if(!S.f||!S.f.doc)blink();document.querySelectorAll('[data-para]').forEach(x=>x.setAttribute('aria-pressed',x===b));$('sent').hidden=true;if(S.f&&S.f.doc)preview()});
 ['o-clean','o-hyph','o-images'].forEach(id=>$(id).onchange=()=>{$('sent').hidden=true;if(S.f&&S.f.doc)preview()});
-$('o-cover').onchange=()=>{$('sent').hidden=true};
+$('o-cover').onchange=()=>{$('sent').hidden=true;if(S.f&&S.f.doc)preview()};
+function blink(){const sc=$('stage').parentElement;sc.classList.remove('flash');void sc.offsetWidth;sc.classList.add('flash')}
 
 /* ---------- screen states ---------- */
 function show(id){['idle','busy','err','book'].forEach(x=>$(x).hidden=x!==id);const sc=$('stage').parentElement;sc.classList.remove('flash');void sc.offsetWidth;sc.classList.add('flash')}
@@ -318,7 +334,8 @@ async function load(file){
 function preview(){
   const f=S.f,b=Engine.structure(f.doc,opts());
   const t=$('title').value.trim()||f.doc.title,a=$('author').value.trim();
-  let h=`<div class="tp"><h1>${esc(t)}</h1>${a?`<p>${esc(a)}</p>`:''}</div>`,n=0,afterHead=true;
+  const cv=$('o-cover').checked&&f.doc.cover;
+  let h=(cv?`<div class="cov"><img src="${f.doc.cover.url}" alt="Cover"></div>`:'')+`<div class="tp"><h1>${esc(t)}</h1>${a?`<p>${esc(a)}</p>`:''}</div>`,n=0,afterHead=true;
   for(const x of b.blocks){
     if(++n>140)break;
     if(x.k==='h'){h+=`<h${Math.min(3,x.lvl+1)}>${esc(x.t)}</h${Math.min(3,x.lvl+1)}>`;afterHead=true;continue}
