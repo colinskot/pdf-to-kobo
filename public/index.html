@@ -182,6 +182,13 @@ main{width:100%;max-width:440px;padding:0 22px;display:flex;flex-direction:colum
 .code b{display:grid;place-items:center;width:34px;height:44px;border-radius:9px;background:light-dark(rgba(255,255,255,.8),rgba(0,0,0,.3));border:1px solid var(--hair);font:600 19px var(--ui)}
 .err{color:var(--bad);font-size:13px;margin:0;text-align:center}
 .cnt{margin:-4px 0 0;font-size:13px;color:var(--muted)}
+.pair{display:grid;gap:8px;justify-items:center;width:100%;border-top:1px solid var(--hair);padding-top:12px}
+.pair label{font-size:13px;color:var(--muted)}
+.pairrow{display:flex;gap:8px}
+.pairrow input{width:124px;height:44px;text-align:center;text-transform:uppercase;letter-spacing:7px;font:600 19px var(--ui);border-radius:9px;border:1px solid var(--hair);background:light-dark(rgba(255,255,255,.8),rgba(0,0,0,.3));color:var(--ink)}
+.pairrow input::placeholder{color:var(--muted);letter-spacing:4px}
+.pairrow .go{width:auto;height:44px;padding:0 18px;border-radius:12px;box-shadow:none}
+.ok{font-size:13px;margin:0;font-weight:600}
 /* ---------- your PDFs (kept in this browser) ---------- */
 .lib{width:100%;border-radius:20px;padding:12px 8px 8px;display:grid;gap:4px}
 .lib-top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 4px 0 12px}
@@ -279,6 +286,12 @@ main{width:100%;max-width:440px;padding:0 22px;display:flex;flex-direction:colum
     <p class="how" id="how" hidden></p>
     <div class="code" id="codebox" role="group" aria-label="Code"><b></b><b></b><b></b><b></b><b></b></div>
     <p class="cnt" id="cnt" hidden></p>
+    <form class="pair" id="pairf" novalidate>
+      <label for="pairin">Or type the code shown on your <span id="pairdev">Kobo</span></label>
+      <div class="pairrow"><input id="pairin" maxlength="4" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="····" aria-describedby="pairerr"><button class="go" id="pairgo">Send</button></div>
+      <p class="err" id="pairerr" role="alert" hidden></p>
+      <p class="ok" id="pairok" role="status" hidden></p>
+    </form>
     <button class="link" id="sendmore"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>Another PDF</button>
   </div>
 
@@ -676,11 +689,27 @@ function showSent(code,n=1,failed=0){
   $('host').textContent=host;$('how').textContent=d.how;$('how').hidden=!first;$('infobtn').setAttribute('aria-expanded',first);
   $('infobtn').setAttribute('aria-label',`Where to find it on your ${d.name}`);$('infobtn').title=`On your ${d.name}`;
   $('codebox').querySelectorAll('b').forEach((b,i)=>b.textContent=code[i]);
+  S.code=code;$('pairdev').textContent=d.name;$('pairin').value='';$('pairerr').hidden=$('pairok').hidden=true;
   $('cnt').hidden=n<2&&!failed;$('cnt').textContent=(n>1?`${n} books, one code.`:'1 book.')+(failed?` ${failed} didn’t make it: see Your PDFs.`:'');
   say(`Sent${n>1?' '+n+' books':''}. On your ${d.name}, open the web browser and go to ${host}. Code ${code.split('').join(' ')}.`);
   $('sent').hidden=false;fade2($('sent'));render();
   $('sent').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'nearest'});
 }
+// The e-reader shows a short code: typing it here delivers this send's books straight to it.
+$('pairf').onsubmit=async e=>{
+  e.preventDefault();
+  const pair=$('pairin').value.toUpperCase().replace(/[^A-Z0-9]/g,''),err=$('pairerr'),ok=$('pairok');
+  err.hidden=ok.hidden=true;
+  if(pair.length!==4){err.textContent='The code on the e-reader has 4 letters or numbers.';err.hidden=false;return}
+  $('pairgo').disabled=true;
+  try{
+    const r=await fetch('/api/deliver',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:S.code,pair})});
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok)throw new Error(j.error||'Couldn’t reach it. Try again.');
+    ok.textContent=`Sent. It’s on your ${DEV[S.dev].name} now.`;ok.hidden=false;$('pairin').value='';say(ok.textContent);
+  }catch(x){err.textContent=x.message&&x.message.length<160?x.message:'Couldn’t reach it. Try again.';err.hidden=false}
+  finally{$('pairgo').disabled=false}
+};
 $('infobtn').onclick=()=>{const h=$('how'),open=h.hidden;h.hidden=!open;$('infobtn').setAttribute('aria-expanded',open);if(open)fade2(h)};
 $('morebtn').onclick=()=>{const o=$('opts'),open=o.hidden;o.hidden=!open;$('morebtn').setAttribute('aria-expanded',open);if(open){fade2(o);thumb(o.querySelector('.seg'),false)}};
 /* appearance: Auto follows the clock; Light or Dark sticks on this device */

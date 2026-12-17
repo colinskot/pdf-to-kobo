@@ -26,6 +26,9 @@ button,input{font-family:inherit;font-size:20px}
 .codebox label{display:block;font-weight:bold;margin-bottom:8px}
 .code{width:200px;text-transform:uppercase;letter-spacing:6px;font-size:26px;padding:10px;border:2px solid #000;border-radius:10px;text-align:center}
 .err{font-weight:bold;margin:10px 0 0}
+.pair{border:2px solid #000;border-radius:12px;padding:16px 18px;margin:0 0 16px;text-align:center}
+.pair p{margin:0 0 6px;font-size:17px}
+.pcode{font-size:46px;font-weight:bold;letter-spacing:14px;padding-left:14px;margin:6px 0 8px}
 .hide{display:none}
 </style>
 </head>
@@ -38,8 +41,14 @@ button,input{font-family:inherit;font-size:20px}
   <p>On your phone or computer, go to <b id="host"></b>, drop in a PDF and tap <b>Send</b>. It will show up here.</p>
   <button class="btn" id="refresh">Refresh</button>
 </div>
+<div class="pair" id="pairbox">
+  <p id="phead">Phone on another network? After you tap <b>Send</b> there, type this code on it:</p>
+  <div class="pcode" id="pcode">· · · ·</div>
+  <p id="pnote">Works for 10 minutes. Keep this page open.</p>
+  <button class="btn hide" id="pnew">Get a new code</button>
+</div>
 <div class="codebox">
-  <label for="code">Have a code?</label>
+  <label for="code">Or type the code from your phone</label>
   <input class="code" id="code" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false">
   <button class="btn" id="go">Get book</button>
   <p class="err hide" id="err"></p>
@@ -48,6 +57,8 @@ button,input{font-family:inherit;font-size:20px}
 (function(){
   var ua=navigator.userAgent, dev=/Kindle/i.test(ua)?'kindle':/Kobo/i.test(ua)?'kobo':'other';
   var ip4proof=null, polls=0, timer=null;
+  var shown=[], shownFrom=false, pbooks=[], secret=null, pnext=0, ptimer=null, pend=0;
+  try{secret=localStorage.getItem('pairSecret')}catch(e){}
   function el(id){return document.getElementById(id)}
   function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
   function get(url,cb,ms,hdr){
@@ -58,6 +69,14 @@ button,input{font-family:inherit;font-size:20px}
     if(ms)setTimeout(function(){if(!done){done=true;try{x.abort()}catch(e){}cb(0,null)}},ms);
     x.send();
   }
+  function post(url,body,cb,ms){
+    var x=new XMLHttpRequest(),done=false;
+    x.open('POST',url,true);
+    x.setRequestHeader('Content-Type','application/json');
+    x.onreadystatechange=function(){if(x.readyState!==4||done)return;done=true;var j=null;try{j=JSON.parse(x.responseText)}catch(e){}cb(x.status,j)};
+    if(ms)setTimeout(function(){if(!done){done=true;try{x.abort()}catch(e){}cb(0,null)}},ms);
+    x.send(JSON.stringify(body));
+  }
   function size(n){return n>1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB'}
   function ago(t){var m=Math.round((new Date().getTime()-t)/60000);return m<1?'just now':m===1?'1 minute ago':m<60?m+' minutes ago':'over an hour ago'}
   // Remember which books this e-reader already downloaded, so a list of several can be worked through.
@@ -66,8 +85,11 @@ button,input{font-family:inherit;font-size:20px}
   function mark(k){got[k]=new Date().getTime();try{var n=new Date().getTime(),k2;for(k2 in got)if(n-got[k2]>864e5)delete got[k2];localStorage.setItem('got',JSON.stringify(got))}catch(e){}}
   var KIND={kepub:'Kobo book',epub:'EPUB book',mobi:'Kindle book'};
   function fits(f){return dev==='other'||(dev==='kobo'?f!=='mobi':f==='mobi')}
-  function show(books,fromCode){
-    var h='',i,b,ok=[],no=[];
+  function show(books,fromCode){shown=books;shownFrom=fromCode;paint()}
+  // One list: books sent to this e-reader's code first, then the Wi-Fi's or a typed code's, each once.
+  function paint(){
+    var h='',i,b,ok=[],no=[],seen={},all=pbooks.concat(shown),books=[],fromCode=shownFrom;
+    for(i=0;i<all.length;i++)if(!seen[key(all[i])]){seen[key(all[i])]=1;books.push(all[i])}
     for(i=0;i<books.length;i++)(fits(books[i].format)?ok:no).push(books[i]);
     books=ok.concat(no);
     for(i=0;i<books.length;i++){
@@ -81,7 +103,7 @@ button,input{font-family:inherit;font-size:20px}
     var a=el('list').getElementsByTagName('a');
     for(i=0;i<a.length;i++)a[i].onclick=function(){var k=this.getAttribute('data-k');mark(k);var me=this;setTimeout(function(){if(me.className==='dl'){me.className='dl done';me.innerHTML='Downloaded ✓ · again'}},300)};
     el('empty').className=books.length?'empty hide':'empty';
-    el('sub').innerHTML=books.length?(fromCode?(books.length>1?'Here are the '+books.length+' books for that code. Download each one.':'Here’s the book for that code.'):(books.length>1?books.length+' books sent from this Wi‑Fi in the last hour. Download each one.':'Sent from this Wi‑Fi in the last hour.')):'Books sent from this Wi‑Fi appear here for an hour.';
+    el('sub').innerHTML=books.length&&pbooks.length&&!fromCode?(books.length>1?books.length+' books for this e-reader. Download each one.':'Your book is here.'):books.length?(fromCode?(books.length>1?'Here are the '+books.length+' books for that code. Download each one.':'Here’s the book for that code.'):(books.length>1?books.length+' books sent from this Wi‑Fi in the last hour. Download each one.':'Sent from this Wi‑Fi in the last hour.')):'Books sent from this Wi‑Fi appear here for an hour.';
   }
   function load(){
     get('/api/inbox',function(s,j){
@@ -104,6 +126,31 @@ button,input{font-family:inherit;font-size:20px}
     },15000);
   }
   el('go').onclick=byCode;
+  /* a short code for the phone to type: it only says where to deliver; this page's secret reads the mailbox */
+  function now(){return new Date().getTime()}
+  function newPair(){
+    if(ptimer)clearTimeout(ptimer);ptimer=null;
+    el('pcode').innerHTML='· · · ·';el('pnew').className='btn hide';el('pnote').innerHTML='Getting a code…';
+    post('/api/pair',secret?{secret:secret}:{},function(s,j){
+      if(s===200&&j&&j.code){
+        secret=j.secret;try{localStorage.setItem('pairSecret',secret)}catch(e){}
+        el('pcode').innerHTML=esc(j.code);el('pnote').innerHTML='Works for 10 minutes. Keep this page open.';
+        pend=now()+j.ttl;checkPair();
+      }else{el('pcode').innerHTML='—';el('pnote').innerHTML='Couldn’t get a code.';el('pnew').innerHTML='Try again';el('pnew').className='btn'}
+    },15000);
+  }
+  function checkPair(){
+    if(now()>pend){el('pcode').innerHTML='—';el('pnote').innerHTML='That code has expired.';el('pnew').innerHTML='Get a new code';el('pnew').className='btn';return}
+    post('/api/pair',{secret:secret,check:1,from:pnext},function(s,j){
+      if(s===200&&j&&j.books){
+        pnext=j.next;
+        if(j.books.length){pbooks=j.books.concat(pbooks);paint();window.scrollTo(0,0)}
+      }
+      ptimer=setTimeout(checkPair,5000);
+    },15000);
+  }
+  el('pnew').onclick=newPair;
+  newPair();
   el('code').onkeydown=function(e){if((e||window.event).keyCode===13)byCode()};
   var q=/[?&]code=([A-Za-z0-9]{5})/.exec(location.search);
   if(q){el('code').value=q[1].toUpperCase();byCode()}

@@ -16,7 +16,10 @@ PDFs keep their printed page layout, so on an e-reader you get long lines of tin
 
 **Your PDFs:** every PDF you add is kept in that browser (the last 30), with when it was sent and to which device. Tap one to open it again, or tick a few to send them again. Nothing about this list leaves the device.
 
-There is no account and no pairing step. The e-reader shows the books sent from the **same Wi-Fi** in the last hour. If the phone and e-reader are on different networks (say the phone is on cellular), every send also gets a 5-character code you can type on the e-reader instead. Codes work for an hour.
+There is no account. The e-reader shows the books sent from the **same Wi-Fi** in the last hour. If the phone and e-reader are on different networks (say the phone is on cellular), use a code:
+
+- **Easiest:** the e-reader's page shows a 4-character code. After you tap Send, type it on your phone under **Or type the code shown on your Kobo**, and the book appears on the e-reader. That code lasts 10 minutes, so keep the page open.
+- **Send now, download later:** every send also gets a 5-character code you can type on the e-reader instead. It works for an hour.
 
 ## What it makes
 
@@ -37,7 +40,8 @@ Checked so far: the EPUBs pass [EPUBCheck](https://github.com/w3c/epubcheck) 5.1
 - Sent books are stored in Vercel Blob and delete themselves after a day. They appear on e-readers on your network for an hour.
 - Networks are matched by a keyed hash of the public IP address. The IP itself is not stored.
 - An e-reader sees only books sent from its own public IP address. On shared networks (a café, a campus, some mobile carriers) that can include other people's books, and they can see yours.
-- Anyone who knows a book's link or code can download it until it's deleted. Don't send anything private.
+- Anyone who knows a book's link or 5-character code can download it until it's deleted. Don't send anything private.
+- The 4-character code on the e-reader only says where to deliver. Reading what was delivered takes a long secret that stays in that e-reader's browser, so guessing the code can't reveal anyone's books. At worst, someone could drop a book on an e-reader while its code is showing.
 
 ## Host it on Vercel (free)
 
