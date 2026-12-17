@@ -360,7 +360,11 @@ async function load(file){
   }catch(e){
     if(S.f!==f)return;S.f=null;render();
     if(e&&e.name==='Cancel'){show('idle');say('Stopped');return}
-    console.error(e);fail('Couldn’t read this PDF','It may be damaged or password-protected.');
+    console.error(e);const n=e&&e.name,m=String(e&&e.message||e||'').slice(0,140);
+    if(n==='PasswordException')fail('This PDF has a password','Open it in a PDF app, save a copy without the password, and try that.');
+    else if(n==='InvalidPDFException')fail('This file isn’t a readable PDF','It may be damaged or only partly downloaded. Download it again and retry.');
+    else if(n==='FileReadError')fail('Couldn’t open the file','If it lives in iCloud or another cloud drive, save it to your device first.');
+    else fail('Couldn’t read this PDF','Something went wrong while reading it'+(m?` (${m})`:'')+'.');
   }
 }
 
