@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PDF to e-reader: PDFs that read nicely on Kobo and Kindle</title>
-<meta name="description" content="Drop a PDF and get a real ebook for your Kobo or Kindle. The text wraps to the screen, and the book hops straight to your e-reader.">
+<title>PDF to e-reader</title>
+<meta name="description" content="Drop a PDF and get a real ebook for your Kobo or Kindle.">
 <script>/* E-readers go straight to the download page. */
 if(/Kobo|Kindle|Tolino|PocketBook/i.test(navigator.userAgent)&&!/Silk|Android [4-9]|Android 1\d/i.test(navigator.userAgent))location.replace('/r'+location.search);</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -12,147 +12,156 @@ if(/Kobo|Kindle|Tolino|PocketBook/i.test(navigator.userAgent)&&!/Silk|Android [4
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Literata:opsz,wght@7..72,400;7..72,600&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;
---page:light-dark(#F6F1E8,#151412);--card:light-dark(#FFFCF6,#1E1D1A);--ink:light-dark(#22201C,#EEEAE2);--muted:light-dark(#77716A,#A29C92);--hair:light-dark(#E4DCCD,#2E2C28);
---paper:#F1EEE6;--pink:#22201C;--acc:light-dark(#E0573E,#FF8A6E);--acc-press:light-dark(#C7442D,#FFA48D);--on-acc:light-dark(#fff,#2A100A);--ok:light-dark(#2D7A4E,#6CCB94);--bad:light-dark(#B3261E,#FF8A7D);
+--page:light-dark(#E8DFD1,#12110F);--lit:light-dark(rgba(255,249,238,.9),rgba(160,180,225,.10));--leaf:light-dark(rgba(70,62,40,.16),rgba(0,0,0,.35));
+--card:light-dark(rgba(255,252,246,.72),rgba(36,34,31,.72));--ink:light-dark(#24211C,#EEEAE2);--muted:light-dark(#7A7268,#A29C92);--hair:light-dark(rgba(60,45,25,.14),rgba(255,255,255,.10));
+--paper:#EFECE4;--acc:light-dark(#DE5A3E,#FF8A6E);--acc2:light-dark(#C9452B,#FF9F86);--on-acc:light-dark(#fff,#2A100A);--ok:light-dark(#2D7A4E,#6CCB94);--bad:light-dark(#B3261E,#FF8A7D);
 --ui:Inter,system-ui,sans-serif;--book:Literata,Georgia,serif;
---cw:min(100vw,780px);--sw:.72;--dh:min(54vh,430px,calc((var(--cw)*var(--sw) - 12px)/.86))}
-@media (min-width:700px){:root{--sw:.5}}
+--cw:min(100vw,860px);--sw:.74;--dh:min(66vh,560px,calc((var(--cw)*var(--sw) - 16px)/.86))}
+@media (min-width:700px){:root{--sw:.52}}
 *{box-sizing:border-box;min-width:0}
 html,body{background:var(--page)}
-body{margin:0;color:var(--ink);font:16px/1.5 var(--ui);min-height:100vh;display:flex;flex-direction:column;align-items:center;overflow-x:clip}
+body{margin:0;color:var(--ink);font:15px/1.45 var(--ui);min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow-x:clip;padding:4vh 0 6vh}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer}
-:focus-visible{outline:3px solid var(--acc);outline-offset:3px;border-radius:8px}
+:focus-visible{outline:3px solid var(--acc);outline-offset:3px;border-radius:10px}
 [hidden]{display:none!important}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 
-header{width:100%;max-width:960px;display:flex;align-items:center;justify-content:space-between;padding:18px 22px}
-.mark{display:flex;align-items:center;gap:9px;font-weight:600;font-size:17px;letter-spacing:-.01em}
-.mark i{width:22px;height:28px;border-radius:5px;background:var(--ink);position:relative;display:block}
-.mark i::after{content:"";position:absolute;inset:3px 3px 6px;border-radius:2px;background:var(--acc)}
-header a{color:var(--muted);text-decoration:none;font-size:14px;text-align:right}
-@media (max-width:520px){header a .long{display:none}}
-header a:hover{color:var(--ink)}
-
-.hero{text-align:center;padding:10px 22px 0;max-width:640px}
-.hero h1{font:600 clamp(28px,5.4vw,44px)/1.08 var(--book);letter-spacing:-.02em;margin:0 0 10px;text-wrap:balance}
-.hero p{margin:0 auto;color:var(--muted);max-width:30em;text-wrap:pretty}
+/* ---------- soft window light, like a desk by a window ---------- */
+.room{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden;
+  background:radial-gradient(120% 80% at 50% 110%,light-dark(rgba(90,60,30,.16),rgba(0,0,0,.5)),transparent 60%)}
+.room::before{content:"";position:absolute;left:-12vmax;top:-22vmax;width:78vmax;height:96vmax;
+  background:
+    linear-gradient(90deg,transparent 48.6%,var(--page) 48.6% 51.4%,transparent 51.4%),
+    linear-gradient(0deg,transparent 31.5%,var(--page) 31.5% 33.5%,transparent 33.5% 65.5%,var(--page) 65.5% 67.5%,transparent 67.5%),
+    var(--lit);
+  transform:skewX(-30deg) rotate(-10deg);filter:blur(22px);transform-origin:top left}
+.room::after{content:"";position:absolute;left:4vmax;top:2vmax;width:40vmax;height:40vmax;filter:blur(9px);opacity:.9;
+  background:
+    radial-gradient(14% 6% at 30% 40%,var(--leaf) 60%,transparent 62%),
+    radial-gradient(12% 5% at 44% 33%,var(--leaf) 60%,transparent 62%),
+    radial-gradient(15% 5% at 52% 48%,var(--leaf) 60%,transparent 62%),
+    radial-gradient(10% 4% at 36% 56%,var(--leaf) 60%,transparent 62%),
+    radial-gradient(13% 5% at 60% 36%,var(--leaf) 60%,transparent 62%),
+    radial-gradient(11% 4% at 24% 28%,var(--leaf) 60%,transparent 62%),
+    linear-gradient(115deg,transparent 47%,var(--leaf) 47.4% 48%,transparent 48.4%);
+  transform:rotate(-24deg)}
+.wrap,main{position:relative;z-index:1}
 
 /* ---------- device carousel ---------- */
-.stagewrap{position:relative;width:var(--cw);margin-top:22px}
-.car{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding:14px calc(var(--cw)*(1 - var(--sw))/2) 26px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent);mask-image:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent);scroll-behavior:smooth;overscroll-behavior-x:contain}
+.wrap{width:var(--cw)}
+.car{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding:18px calc(var(--cw)*(1 - var(--sw))/2) 90px;margin-bottom:-56px;scroll-behavior:smooth;overscroll-behavior-x:contain;
+  -webkit-mask-image:linear-gradient(90deg,transparent 2%,#000 26%,#000 74%,transparent 98%);mask-image:linear-gradient(90deg,transparent 2%,#000 26%,#000 74%,transparent 98%)}
 .car::-webkit-scrollbar{display:none}
-.slide{flex:0 0 calc(var(--cw)*var(--sw));scroll-snap-align:center;display:flex;justify-content:center;align-items:center;transition:transform .35s cubic-bezier(.2,.8,.2,1),opacity .35s}
-.slide:not(.on){transform:scale(.84);opacity:.45}
+.slide{flex:0 0 calc(var(--cw)*var(--sw));scroll-snap-align:center;display:flex;justify-content:center;align-items:center;position:relative;transition:transform .45s cubic-bezier(.2,.8,.2,1),opacity .45s}
+.slide::after{content:"";position:absolute;left:50%;bottom:-18px;width:calc(var(--dh)*.62);height:26px;translate:-50% 0;border-radius:50%;background:radial-gradient(closest-side,light-dark(rgba(50,30,10,.38),rgba(0,0,0,.7)),transparent);filter:blur(4px);z-index:-1}
+.slide:not(.on){transform:scale(.8);opacity:.5}
 .slide:not(.on) .dev{cursor:pointer}
-.dev{position:relative;outline:1px solid light-dark(transparent,rgba(255,255,255,.07));outline-offset:-1px;height:var(--dh);aspect-ratio:var(--ar);border-radius:var(--r);background:var(--bz);padding:var(--pad);
-  box-shadow:0 1px 0 rgba(255,255,255,.08) inset,0 24px 48px -18px rgba(40,25,10,.45),0 6px 14px -6px rgba(40,25,10,.25)}
-.kobo{--ar:.86;--r:24px;--bz:#232220;--pad:5% 15.5% 5% 5%}
-.kobo .keys{position:absolute;right:5.3%;top:36%;width:4.2%;height:22%;display:flex;flex-direction:column;justify-content:space-between}
-.kobo .keys b{display:block;height:44%;border-radius:99px;background:#34322F;box-shadow:0 1px 0 rgba(255,255,255,.06) inset}
-.kindle{--ar:.72;--r:22px;--bz:#121212;--pad:5.5% 5.5% 12% 5.5%}
-.kindle .chin{position:absolute;left:44%;right:44%;bottom:5%;height:3px;border-radius:9px;background:#2A2927}
-.kobo .chin{position:absolute;right:4.5%;bottom:5%;width:6%;aspect-ratio:1;border-radius:50%;border:1.5px solid #3A3835}
-.screen{position:relative;width:100%;height:100%;background:var(--paper);border-radius:3px;overflow:hidden;color:#22201C;
-  box-shadow:inset 0 0 0 1px rgba(0,0,0,.18),inset 0 2px 6px rgba(0,0,0,.12)}
-.sleep{position:absolute;inset:0;display:grid;place-items:center;text-align:center;font:600 15px/1.3 var(--book);color:#6F6A61}
-.sleep small{display:block;font:400 12px var(--ui);margin-top:4px}
-.arrow{position:absolute;top:50%;translate:0 -70%;width:40px;height:40px;border-radius:50%;border:1px solid var(--hair);background:var(--card);display:grid;place-items:center;color:var(--ink);z-index:2}
+.dev{position:relative;height:var(--dh);aspect-ratio:var(--ar);border-radius:var(--r);padding:var(--pad);
+  background:linear-gradient(155deg,var(--b1),var(--b2) 38%,var(--b3));
+  box-shadow:inset 0 1.5px 1px rgba(255,255,255,.22),inset 0 -2px 4px rgba(0,0,0,.55),inset 1px 0 1px rgba(255,255,255,.07),
+    0 2px 3px rgba(20,12,4,.3),0 22px 40px -16px rgba(40,24,8,.55),0 70px 90px -50px rgba(40,24,8,.5)}
+.dev::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:linear-gradient(118deg,rgba(255,255,255,.10) 0 26%,transparent 26.3% 100%)}
+.kobo{--ar:.86;--r:28px;--b1:#46433F;--b2:#24221F;--b3:#171614;--pad:5% 15.5% 5% 5%}
+.kobo .keys{position:absolute;right:5.6%;top:36%;width:4%;height:22%;display:flex;flex-direction:column;justify-content:space-between}
+.kobo .keys b{display:block;height:44%;border-radius:99px;background:linear-gradient(90deg,#2B2926,#3B3835);box-shadow:inset 0 1px 1px rgba(255,255,255,.12),0 1px 1px rgba(0,0,0,.5)}
+.kindle{--ar:.72;--r:24px;--b1:#3A3A3B;--b2:#19191A;--b3:#0E0E0F;--pad:5.5% 5.5% 12% 5.5%}
+.kindle .chin{position:absolute;left:43%;right:43%;bottom:5.4%;height:3px;border-radius:9px;background:#2A2A2B;box-shadow:inset 0 1px 1px rgba(0,0,0,.6)}
+.screen{position:relative;width:100%;height:100%;border-radius:4px;overflow:hidden;color:#24211C;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),linear-gradient(160deg,#F4F2EC,#E8E5DC);
+  box-shadow:inset 0 0 0 1px rgba(0,0,0,.35),inset 0 3px 8px rgba(0,0,0,.22)}
+.screen::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(118deg,rgba(255,255,255,.13) 0 18%,transparent 18.4%),linear-gradient(180deg,rgba(255,255,255,.06),transparent 30%)}
+.sleep{position:absolute;inset:0;display:grid;place-items:center;font:600 18px var(--book);color:#8A847A;letter-spacing:.02em}
+.arrow{position:absolute;top:50%;translate:0 -60%;width:42px;height:42px;border-radius:50%;border:1px solid var(--hair);background:var(--card);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);display:grid;place-items:center;color:var(--ink);z-index:2;box-shadow:0 4px 14px -6px rgba(40,24,8,.35)}
 .arrow:disabled{opacity:0;pointer-events:none}
-.arrow.l{left:calc(var(--cw)*(1 - var(--sw))/2 - 20px)}.arrow.r{right:calc(var(--cw)*(1 - var(--sw))/2 - 20px)}
+.arrow.l{left:calc(var(--cw)*(1 - var(--sw))/2 - 26px)}.arrow.r{right:calc(var(--cw)*(1 - var(--sw))/2 - 26px)}
 @media (hover:none){.arrow{display:none}}
 
 /* ---------- the live screen (moves into whichever device is chosen) ---------- */
 #stage{position:absolute;inset:0;display:flex;flex-direction:column}
 .st{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:9% 10%}
-.st-idle{cursor:pointer}
-.st-idle .doc{width:54px;height:68px;border-radius:6px;border:2px solid #22201C;position:relative;margin-bottom:16px;transition:transform .25s}
-.st-idle .doc::before{content:"";position:absolute;left:10px;right:10px;top:14px;height:2px;background:#22201C;box-shadow:0 8px 0 #22201C,0 16px 0 #22201C,0 24px 0 #C9C3B8}
-.st-idle .doc::after{content:"↓";position:absolute;right:-14px;bottom:-12px;width:28px;height:28px;border-radius:50%;background:var(--acc);color:#fff;font:600 16px/28px var(--ui)}
-.st-idle:hover .doc,.drag .st-idle .doc{transform:translateY(-4px) rotate(-3deg)}
-.st-idle strong{font:600 clamp(17px,2.4vh,21px)/1.2 var(--book)}
-.st-idle span{font-size:13px;color:#6F6A61;margin-top:4px}
-.drag .screen{outline:3px dashed var(--acc);outline-offset:-8px}
-.st-busy strong{font:600 18px/1.2 var(--book)}
-.bar{width:70%;height:6px;border-radius:9px;background:#DCD7CC;margin:14px 0 8px;overflow:hidden}
-.bar i{display:block;height:100%;width:0;background:#22201C;transition:width .2s}
-.st-busy span{font-size:13px;color:#6F6A61}
-.ghost{margin-top:14px;border:1px solid #BDB6A9;background:none;border-radius:99px;padding:5px 14px;font-size:13px;color:#22201C}
+.st-idle{cursor:pointer;gap:18px}
+.st-idle .doc{width:64px;height:80px;border-radius:7px;border:2px solid #2A2722;position:relative;background:rgba(255,255,255,.35);transition:transform .3s cubic-bezier(.2,.8,.2,1)}
+.st-idle .doc::before{content:"";position:absolute;left:12px;right:12px;top:17px;height:2px;background:#2A2722;box-shadow:0 9px 0 #2A2722,0 18px 0 #2A2722,0 27px 0 #BDB6AA}
+.st-idle .doc::after{content:"";position:absolute;right:-16px;bottom:-14px;width:34px;height:34px;border-radius:50%;background:var(--acc) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 3v9M4 8l4 4 4-4' fill='none' stroke='white' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/18px no-repeat;box-shadow:0 4px 10px -3px rgba(200,70,40,.6)}
+.st-idle:hover .doc,.drag .st-idle .doc{transform:translateY(-5px) rotate(-4deg)}
+.st-idle strong{font:600 clamp(17px,2.6vh,22px)/1.2 var(--book)}
+.st-idle .touch{display:none}
+@media (hover:none){.st-idle .mouse{display:none}.st-idle .touch{display:inline}}
+.drag .on .screen{box-shadow:inset 0 0 0 3px var(--acc),inset 0 3px 8px rgba(0,0,0,.22)}
+.bar{width:64%;height:5px;border-radius:9px;background:#D8D2C6;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:#24211C;transition:width .2s}
+.st-busy span{font:13px var(--ui);color:#7A7268;margin-top:10px;font-variant-numeric:tabular-nums}
+.ghost{margin-top:14px;border:1px solid #BDB6A9;background:none;border-radius:99px;padding:5px 14px;font-size:13px;color:#24211C}
 .st-err strong{font:600 17px/1.3 var(--book);margin-bottom:6px}
-.st-err span{font-size:13px;color:#6F6A61}
+.st-err span{font-size:13px;color:#7A7268}
 
 .st-book{padding:0;justify-content:flex-start;text-align:left;cursor:default}
-.pages{flex:1;width:100%;overflow:hidden;padding:8% 9% 0}
-.flow{height:100%;overflow:hidden;column-fill:auto;column-gap:40px;font:400 clamp(10.5px,1.62vh,14px)/1.55 var(--book);hyphens:auto;-webkit-hyphens:auto}
+.pages{flex:1;width:100%;overflow:hidden;padding:9% 9% 0}
+.flow{height:100%;overflow:hidden;column-fill:auto;column-gap:40px;font:400 clamp(10.5px,1.62vh,14.5px)/1.55 var(--book);hyphens:auto;-webkit-hyphens:auto}
 .pages h1,.pages h2,.pages h3{font-weight:600;line-height:1.25;break-after:avoid}
-.pages .tp{break-after:column;text-align:center;padding-top:30%}
-.pages .tp h1{font-size:1.7em;margin:0 0 .5em}.pages .tp p{text-indent:0;color:#6F6A61}
+.pages .tp{break-after:column;text-align:center;padding-top:32%}
+.pages .tp h1{font-size:1.7em;margin:0 0 .5em}.pages .tp p{text-indent:0;color:#7A7268}
 .pages h2{font-size:1.35em;margin:1.2em 0 .6em}.pages h3{font-size:1.1em;margin:1em 0 .4em}
 .pages p{margin:0;text-indent:1.3em;text-align:justify}
 .pages h2+p,.pages h3+p,.pages p.first{text-indent:0}
 .pages.spaced p{text-indent:0;margin:0 0 .75em}
 .pages img{max-width:100%;max-height:60%;display:block;margin:.6em auto}
-.foot{display:flex;align-items:center;justify-content:space-between;width:100%;padding:3% 6% 4%;font:11px var(--ui);color:#77716A}
-.foot button{border:0;background:none;padding:4px 8px;font-size:15px;color:#22201C;border-radius:6px}
+.foot{display:flex;align-items:center;justify-content:space-between;width:100%;padding:3% 6% 4%;font:11px var(--ui);color:#857D72;font-variant-numeric:tabular-nums}
+.foot button{border:0;background:none;padding:4px 8px;font-size:15px;color:#24211C;border-radius:6px}
 .foot button:disabled{opacity:.25}
 .flash{animation:flash .28s steps(2)}
 @keyframes flash{50%{filter:invert(1)}}
 
 /* ---------- controls ---------- */
-.pills{display:flex;justify-content:center;gap:6px;margin-top:-4px}
-.pill{border:1px solid var(--hair);background:none;border-radius:99px;padding:7px 18px;font-weight:500;font-size:15px;color:var(--muted)}
-.pill[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--page)}
-main{width:100%;max-width:520px;padding:0 22px;display:flex;flex-direction:column;align-items:center}
-.row{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:18px;font-size:14px;color:var(--muted);flex-wrap:wrap}
-.seg{display:inline-flex;border:1px solid var(--hair);border-radius:99px;padding:3px;background:var(--card)}
-.seg button{border:0;background:none;border-radius:99px;padding:5px 13px;font-size:14px;color:var(--muted)}
-.seg button[aria-pressed=true]{background:var(--page);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.12)}
-.actions{display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:20px;width:100%}
-.go{width:100%;max-width:340px;border:0;border-radius:14px;background:var(--acc);color:var(--on-acc);font-weight:600;font-size:17px;padding:15px 20px;box-shadow:0 8px 20px -10px var(--acc)}
-.go:hover{background:var(--acc-press)}
-.go:disabled{opacity:.6;cursor:progress}
-.link{border:0;background:none;color:var(--muted);font-size:14px;text-decoration:underline;text-underline-offset:3px;padding:6px}
-.link:hover{color:var(--ink)}
+main{width:100%;max-width:440px;padding:0 22px;display:flex;flex-direction:column;align-items:center;gap:14px}
+.glass{background:var(--card);border:1px solid var(--hair);backdrop-filter:blur(16px) saturate(1.2);-webkit-backdrop-filter:blur(16px) saturate(1.2);box-shadow:0 1px 0 rgba(255,255,255,.4) inset,0 8px 24px -14px rgba(40,24,8,.4)}
+.row{display:flex;align-items:center;justify-content:center;gap:10px}
+.seg{display:inline-flex;border-radius:99px;padding:4px;gap:2px}
+.seg button{border:0;background:none;border-radius:99px;padding:7px 16px;font-weight:500;color:var(--muted);display:grid;place-items:center}
+.seg button[aria-pressed=true]{background:var(--ink);color:light-dark(#F6F1E8,#151412)}
+.seg.icons button{padding:7px 12px}
+.round{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;color:var(--muted);border:1px solid var(--hair)}
+.round[aria-expanded=true]{color:var(--ink)}
+.actions{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%}
+.go{width:100%;max-width:320px;border:0;border-radius:16px;background:linear-gradient(180deg,var(--acc),var(--acc2));color:var(--on-acc);font-weight:600;font-size:17px;padding:15px 20px;box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 10px 24px -10px var(--acc)}
+.go:hover{filter:brightness(1.05)}
+.go:disabled{opacity:.7;cursor:progress}
+.mini{display:flex;gap:4px}
+.link{border:0;background:none;color:var(--muted);font-size:13px;padding:6px 10px;border-radius:99px;display:inline-flex;align-items:center;gap:6px}
+.link:hover{color:var(--ink);background:var(--hair)}
 
-details.more{width:100%;margin-top:22px;border-top:1px solid var(--hair)}
-details.more summary{list-style:none;cursor:pointer;text-align:center;padding:14px 0 6px;color:var(--muted);font-size:14px}
-details.more summary::-webkit-details-marker{display:none}
-details.more summary::after{content:" ▾"}
-details.more[open] summary::after{content:" ▴"}
-.opts{display:grid;gap:14px;padding:12px 0 6px}
-.opts label{display:grid;gap:5px;font-size:13px;color:var(--muted)}
-.opts input[type=text],.opts select{border:1px solid var(--hair);background:var(--card);border-radius:10px;padding:9px 11px;font-size:15px}
-.chk{display:flex!important;grid-template-columns:none;align-items:center;gap:10px!important;font-size:15px!important;color:var(--ink)!important}
+.opts{width:100%;border-radius:20px;padding:18px;display:grid;gap:12px}
+.opts label{display:grid;gap:5px;font-size:12px;color:var(--muted)}
+.opts input[type=text],.opts select{border:1px solid var(--hair);background:light-dark(rgba(255,255,255,.7),rgba(0,0,0,.25));border-radius:10px;padding:9px 11px;font-size:15px;color:var(--ink)}
+.chk{display:flex!important;align-items:center;gap:10px!important;font-size:14px!important;color:var(--ink)!important}
 .chk input{width:18px;height:18px;accent-color:var(--acc);margin:0}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fine{font-size:12px;color:var(--muted);margin:2px 0 0;text-align:center}
 
-.sent{width:100%;max-width:420px;margin-top:20px;background:var(--card);border:1px solid var(--hair);border-radius:18px;padding:20px 22px;text-align:left}
-.sent h2{margin:0 0 4px;font:600 20px/1.25 var(--book);display:flex;align-items:center;gap:9px}
-.sent h2::before{content:"✓";display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--ok);color:#fff;font:700 13px var(--ui)}
-.sent ol{margin:10px 0 0;padding-left:20px}
-.sent li{margin:6px 0}
-.sent b.url{font-weight:600;background:var(--page);border-radius:6px;padding:1px 6px;white-space:nowrap}
-.sent .code{margin-top:14px;padding-top:12px;border-top:1px solid var(--hair);font-size:14px;color:var(--muted)}
-.sent .code b{font:600 18px var(--ui);letter-spacing:.18em;color:var(--ink)}
-.err{color:var(--bad);font-size:14px;margin:8px 0 0;text-align:center}
-footer{margin-top:auto;padding:40px 22px 24px;text-align:center;color:var(--muted);font-size:13px;max-width:520px}
-footer a{color:inherit}
+.sent{width:100%;max-width:340px;border-radius:22px;padding:18px;display:grid;justify-items:center;gap:12px;text-align:center}
+.sent .tick{display:flex;align-items:center;gap:8px;font:600 18px var(--book)}
+.sent .tick::before{content:"";width:22px;height:22px;border-radius:50%;background:var(--ok) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m4 8.5 2.6 2.5L12 5.5' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/14px no-repeat}
+.url{display:flex;align-items:center;gap:8px;width:100%;border-radius:12px;padding:10px 14px;background:light-dark(rgba(255,255,255,.8),rgba(0,0,0,.3));border:1px solid var(--hair);font-weight:600;font-size:16px;justify-content:center;color:var(--ink);text-decoration:none;word-break:break-all}
+.url svg{flex:none;color:var(--muted)}
+.how{font-size:12px;color:var(--muted);margin:-4px 0 0}
+.code{display:flex;gap:6px;align-items:center}
+.code span{font-size:12px;color:var(--muted);margin-right:4px}
+.code b{display:grid;place-items:center;width:34px;height:40px;border-radius:9px;background:light-dark(rgba(255,255,255,.8),rgba(0,0,0,.3));border:1px solid var(--hair);font:600 19px var(--ui)}
+.err{color:var(--bad);font-size:13px;margin:0;text-align:center}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
 <body>
-<header><span class="mark"><i aria-hidden="true"></i>pdf to e‑reader</span><a href="/r"><span class="long">On your e-reader? </span>Get your book →</a></header>
+<div class="room" aria-hidden="true"></div>
+<h1 class="sr">PDF to e-reader</h1>
 
-<section class="hero">
-  <h1>PDFs that read nicely on your e‑reader</h1>
-  <p>Drop a PDF on the screen. It turns into a real ebook that wraps to the page, then hops over to your Kobo or Kindle.</p>
-</section>
-
-<div class="stagewrap" id="wrap">
+<div class="wrap" id="wrap">
   <button class="arrow l" id="prev" aria-label="Previous e-reader"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
   <div class="car" id="car" aria-label="Choose your e-reader">
-    <div class="slide" data-dev="kobo"><div class="dev kobo"><div class="screen"><div class="sleep">Kobo<small>Swipe or tap to choose</small></div></div><span class="keys" aria-hidden="true"><b></b><b></b></span><span class="chin" aria-hidden="true"></span></div></div>
-    <div class="slide" data-dev="kindle"><div class="dev kindle"><div class="screen"><div class="sleep">Kindle<small>Swipe or tap to choose</small></div></div><span class="chin" aria-hidden="true"></span></div></div>
+    <div class="slide" data-dev="kobo"><div class="dev kobo"><div class="screen"><div class="sleep">Kobo</div></div><span class="keys" aria-hidden="true"><b></b><b></b></span></div></div>
+    <div class="slide" data-dev="kindle"><div class="dev kindle"><div class="screen"><div class="sleep">Kindle</div></div><span class="chin" aria-hidden="true"></span></div></div>
   </div>
   <button class="arrow r" id="next" aria-label="Next e-reader"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 </div>
@@ -160,10 +169,10 @@ footer a{color:inherit}
 <!-- the live screen; script moves it into the chosen device -->
 <div id="stage">
   <div class="st st-idle" id="idle" role="button" tabindex="0" aria-label="Choose a PDF">
-    <div class="doc" aria-hidden="true"></div><strong>Drop a PDF here</strong><span>or tap to choose one</span>
+    <div class="doc" aria-hidden="true"></div><strong><span class="mouse">Drop a PDF</span><span class="touch">Add a PDF</span></strong>
   </div>
-  <div class="st st-busy" id="busy" hidden><strong>Reflowing…</strong><div class="bar"><i id="barfill"></i></div><span id="busytxt">Reading the PDF</span><button class="ghost" id="stop">Stop</button></div>
-  <div class="st st-err" id="err" hidden><strong id="errh">That didn’t work</strong><span id="errt"></span><button class="ghost" id="again">Choose another PDF</button></div>
+  <div class="st st-busy" id="busy" hidden><div class="bar"><i id="barfill"></i></div><span id="busytxt"></span><button class="ghost" id="stop" aria-label="Stop">✕</button></div>
+  <div class="st st-err" id="err" hidden><strong id="errh">That didn’t work</strong><span id="errt"></span><button class="ghost" id="again">Try another</button></div>
   <div class="st st-book" id="book" hidden>
     <div class="pages" id="pages"><div class="flow" id="flow"></div></div>
     <div class="foot"><button id="pp" aria-label="Previous page">‹</button><span id="pn">1 / 1</span><button id="np" aria-label="Next page">›</button></div>
@@ -172,43 +181,45 @@ footer a{color:inherit}
 <input type="file" id="pick" accept="application/pdf,.pdf" hidden>
 
 <main>
-  <div class="pills" role="group" aria-label="E-reader">
-    <button class="pill" data-dev="kobo" aria-pressed="true">Kobo</button>
-    <button class="pill" data-dev="kindle" aria-pressed="false">Kindle</button>
+  <div class="row">
+    <span class="seg glass" role="group" aria-label="E-reader">
+      <button class="pill" data-dev="kobo" aria-pressed="true">Kobo</button><button class="pill" data-dev="kindle" aria-pressed="false">Kindle</button>
+    </span>
+    <span class="seg icons glass" role="group" aria-label="Paragraph style">
+      <button data-para="indent" aria-pressed="true" aria-label="Indented paragraphs" title="Indented paragraphs"><svg width="20" height="16" viewBox="0 0 20 16" aria-hidden="true"><path d="M6 2h13M1 6h18M1 10h18M1 14h11" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+      <button data-para="spaced" aria-pressed="false" aria-label="Spaced paragraphs" title="Spaced paragraphs"><svg width="20" height="16" viewBox="0 0 20 16" aria-hidden="true"><path d="M1 2h18M1 5.5h12M1 10.5h18M1 14h12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+    </span>
+    <button class="round glass" id="morebtn" aria-expanded="false" aria-controls="opts" aria-label="More options" title="More options"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h8M14 5h2M2 13h2M8 13h8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="12" cy="5" r="2" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="6" cy="13" r="2" fill="none" stroke="currentColor" stroke-width="1.7"/></svg></button>
   </div>
-  <div class="row">Paragraphs
-    <span class="seg" role="group" aria-label="Paragraph style"><button data-para="indent" aria-pressed="true">Indented</button><button data-para="spaced" aria-pressed="false">Spaced</button></span>
+
+  <div class="opts glass" id="opts" hidden>
+    <label>File type<select id="fmt"></select></label>
+    <div class="two"><label>Title<input type="text" id="title" placeholder="From the PDF"></label><label>Author<input type="text" id="author" placeholder="From the PDF"></label></div>
+    <label class="chk"><input type="checkbox" id="o-clean" checked>Remove page numbers and headers</label>
+    <label class="chk"><input type="checkbox" id="o-hyph" checked>Join words split across lines</label>
+    <label class="chk"><input type="checkbox" id="o-images" checked>Keep picture-only pages</label>
+    <label class="chk"><input type="checkbox" id="o-cover" checked>First page as cover</label>
+    <p class="fine" id="fine">Converted in your browser. Sent books delete after a day.</p>
   </div>
 
   <div class="actions" id="actions" hidden>
     <button class="go" id="send">Send to Kobo</button>
-    <button class="link" id="dl">Download the file instead</button>
-    <button class="link" id="other">Use a different PDF</button>
+    <div class="mini">
+      <button class="link" id="dl"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v9M4 7l4 4 4-4M2 14h12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>Download</button>
+      <button class="link" id="other"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>New PDF</button>
+    </div>
     <p class="err" id="senderr" role="alert" hidden></p>
   </div>
 
-  <div class="sent" id="sent" hidden aria-live="polite">
-    <h2 id="senth">Sent to your Kobo</h2>
-    <ol id="steps"></ol>
-    <div class="code">Not listed there? Type this code on that page: <b id="code">····</b></div>
-    <button class="link" id="sendmore" style="margin-top:8px;padding-left:0">Send another PDF</button>
+  <div class="sent glass" id="sent" hidden aria-live="polite">
+    <div class="tick" id="senth">Sent</div>
+    <a class="url" id="url"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M1.8 8h12.4M8 1.8c2 2.2 2 10.2 0 12.4M8 1.8c-2 2.2-2 10.2 0 12.4" fill="none" stroke="currentColor" stroke-width="1.4"/></svg><span id="host"></span></a>
+    <p class="how" id="how"></p>
+    <div class="code" id="codebox"><span>Code</span><b></b><b></b><b></b><b></b></div>
+    <button class="link" id="sendmore"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>Another PDF</button>
   </div>
-
-  <details class="more">
-    <summary>More options</summary>
-    <div class="opts">
-      <label>File type<select id="fmt"></select></label>
-      <div class="two"><label>Title<input type="text" id="title" placeholder="From the PDF"></label><label>Author<input type="text" id="author" placeholder="From the PDF"></label></div>
-      <label class="chk"><input type="checkbox" id="o-clean" checked>Remove page numbers, headers and footers</label>
-      <label class="chk"><input type="checkbox" id="o-hyph" checked>Join words split across lines</label>
-      <label class="chk"><input type="checkbox" id="o-images" checked>Keep pages that are only pictures</label>
-      <label class="chk"><input type="checkbox" id="o-cover" checked>Use the first page as the cover</label>
-    </div>
-  </details>
   <p class="sr" id="live" aria-live="polite"></p>
 </main>
-
-<footer>Your PDF is converted right here in your browser. Books you send are deleted after a day.<br>Works best with PDFs that have real text (not scans). <a href="https://github.com/colinskot/pdf-to-kobo">Source</a></footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
@@ -218,9 +229,9 @@ footer a{color:inherit}
 const $=id=>document.getElementById(id);
 const DEV={
   kobo:{name:'Kobo',fmts:[['kepub','Kobo EPUB (best on Kobo)'],['epub','Plain EPUB']],
-    steps:h=>[`On your Kobo, tap <b>More</b> → <b>Beta features</b> → <b>Web browser</b>.`,`Go to <b class="url">${h}</b> and tap <b>Download</b>.`,`Press Home. It’s in <b>My Books</b>.`]},
+    how:'On your Kobo: More › Beta features › Web browser'},
   kindle:{name:'Kindle',fmts:[['mobi','Kindle MOBI (sends straight to Kindle)'],['epub','EPUB, for Amazon’s Send to Kindle']],
-    steps:h=>[`On your Kindle, tap <b>⋮</b> (top right) → <b>Web Browser</b>.`,`Go to <b class="url">${h}</b> and tap <b>Download</b>.`,`It lands in your <b>Library</b>.`]}};
+    how:'On your Kindle: ⋮ › Web Browser'}};
 const S={dev:'kobo',fmt:{kobo:'kepub',kindle:'mobi'},para:'indent',f:null,page:0,pages:1,api:null,ip4:null};
 const opts=()=>({fmt:S.fmt[S.dev],para:S.para,clean:$('o-clean').checked,hyph:$('o-hyph').checked,images:$('o-images').checked,cover:$('o-cover').checked});
 const say=t=>{$('live').textContent='';setTimeout(()=>$('live').textContent=t,30)};
@@ -288,9 +299,9 @@ async function load(file){
   if(S.f)S.f.cancel=true;
   const f={file,title:'',author:'',cancel:false};S.f=f;
   $('sent').hidden=true;$('senderr').hidden=true;render();
-  $('barfill').style.width='0';$('busytxt').textContent='Reading the PDF';show('busy');say('Reflowing '+file.name);
+  $('barfill').style.width='0';$('busytxt').textContent='';show('busy');say('Reflowing '+file.name);
   try{
-    const doc=await Engine.parse(f,(i,n)=>{$('barfill').style.width=(i/n*100)+'%';$('busytxt').textContent=`Page ${i} of ${n}`});
+    const doc=await Engine.parse(f,(i,n)=>{$('barfill').style.width=(i/n*100)+'%';$('busytxt').textContent=`${i} / ${n}`});
     if(S.f!==f)return;
     if(doc.scanned)return S.f=null,render(),fail('This PDF is scanned','Its pages are pictures, so there’s no text to reflow. Try a PDF with real text.');
     f.doc=doc;
@@ -375,20 +386,22 @@ $('send').onclick=async()=>{
   }catch(e){console.error(e);busyBtn();showErr((e&&e.message&&!/^(upload|send)$/.test(e.message)&&e.message.length<120?e.message:'Couldn’t send it.')+' You can download the file instead.');$('dl').hidden=false}
 };
 function showSent(code){
-  const d=DEV[S.dev],host=location.host;
+  const d=DEV[S.dev],host=location.host,u=$('url');
   if(code){
-    $('senth').textContent=`Sent to your ${d.name}`;
-    $('steps').innerHTML=d.steps(host).map(s=>`<li>${s}</li>`).join('');
-    $('code').textContent=code;$('code').parentElement.hidden=false;
+    $('senth').textContent='Sent';$('host').textContent=host;u.removeAttribute('href');
+    $('how').textContent=d.how;
+    $('codebox').querySelectorAll('b').forEach((b,i)=>b.textContent=code[i]);$('codebox').hidden=false;
     say(`Sent. On your ${d.name}, open the web browser and go to ${host}. Code ${code.split('').join(' ')}.`);
   }else{
-    $('senth').textContent='Downloaded';
-    $('steps').innerHTML=`<li>Open <a href="https://www.amazon.com/sendtokindle" target="_blank" rel="noopener">amazon.com/sendtokindle</a>.</li><li>Drop in the file you just downloaded.</li><li>It appears on your Kindle in a minute or two.</li>`;
-    $('code').parentElement.hidden=true;say('Downloaded. Upload it at amazon.com slash send to kindle.');
+    $('senth').textContent='Downloaded';$('host').textContent='amazon.com/sendtokindle';
+    u.href='https://www.amazon.com/sendtokindle';u.target='_blank';u.rel='noopener';
+    $('how').textContent='Drop the file there and it appears on your Kindle.';
+    $('codebox').hidden=true;say('Downloaded. Upload it at amazon.com slash send to kindle.');
   }
   $('sent').hidden=false;render();
-  $('sent').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'center'});
+  $('sent').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'nearest'});
 }
+$('morebtn').onclick=()=>{const o=$('opts'),open=o.hidden;o.hidden=!open;$('morebtn').setAttribute('aria-expanded',open)};
 
 setDev('kobo');requestAnimationFrame(()=>goTo('kobo',false));
 </script>
