@@ -7,10 +7,10 @@ export default async function handler(req, res) {
     if (req.query.code) {
       const r = await bookByCode(normCode(req.query.code));
       if (!r) return json(res, 404, { error: 'Nothing was sent with that code.' });
-      if (r.expired) return json(res, 410, { error: 'That code has expired.' });
+      if (r.expired) return json(res, 404, { error: 'Nothing was sent with that code.' }); // same answer, so old codes can't be told from unused ones
       return json(res, 200, { books: r.books.map(pick) });
     }
-    const books = await inbox(networks(req, req.query.ip4));
+    const books = await inbox(networks(req, req.headers['x-ipv4-proof']));
     json(res, 200, { books: books.map(pick) });
   } catch {
     json(res, 500, { error: 'Something went wrong. Try again.' });
