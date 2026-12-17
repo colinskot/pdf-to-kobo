@@ -28,7 +28,7 @@ window.getTheme=function(){var p=pref();return p==='light'||p==='dark'?p:'auto'}
 --paper:#EFECE4;--acc:light-dark(#DE5A3E,#FF8A6E);--acc2:light-dark(#C9452B,#FF9F86);--on-acc:light-dark(#fff,#2A100A);--ok:light-dark(#2D7A4E,#6CCB94);--bad:light-dark(#B3261E,#FF8A7D);
 --ui:Inter,system-ui,sans-serif;--book:Literata,Georgia,serif;--ctl:46px;
 --cw:min(100vw,1160px);--sw:.74;--dh:min(64vh,560px,calc(100svh - var(--reserve,300px)),calc((var(--cw)*var(--sw) - 16px)/.86))}
-@media (max-width:699px){:root{--sw:.86;--reserve:250px}.car{-webkit-mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}}
+@media (max-width:699px){:root{--sw:.86;--reserve:250px}}
 @media (min-width:700px){:root{--sw:.4}}
 *{box-sizing:border-box;min-width:0}
 html,body{background:var(--page)}
@@ -54,6 +54,9 @@ button{cursor:pointer}
 .car{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding:18px calc(var(--cw)*(1 - var(--sw))/2) 90px;margin-bottom:-56px;scroll-behavior:smooth;overscroll-behavior-x:contain;
   -webkit-mask-image:linear-gradient(90deg,transparent 2%,#000 26%,#000 74%,transparent 98%);mask-image:linear-gradient(90deg,transparent 2%,#000 26%,#000 74%,transparent 98%)}
 .car::-webkit-scrollbar{display:none}
+/* phones: the chosen device fills most of the width, so only the outer edge (where the neighbours peek in) fades.
+   This must come after the rule above or the wide desktop fade would soften the device's own sides. */
+@media (max-width:699px){.car{-webkit-mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}}
 .slide{flex:0 0 calc(var(--cw)*var(--sw));scroll-snap-align:center;display:flex;justify-content:center;align-items:center;position:relative;transition:transform .35s cubic-bezier(.2,.8,.2,1),opacity .35s}
 .slide::after{content:"";position:absolute;left:50%;bottom:-18px;width:calc(var(--dh)*.62);height:26px;translate:-50% 0;border-radius:50%;background:radial-gradient(closest-side,light-dark(rgba(50,30,10,.38),rgba(0,0,0,.7)),transparent);filter:blur(4px);z-index:-1}
 .slide:not(.on){transform:scale(.8);opacity:.5}
