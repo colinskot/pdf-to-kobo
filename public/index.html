@@ -180,6 +180,30 @@ main{width:100%;max-width:440px;padding:0 22px;display:flex;flex-direction:colum
 .code{display:flex;gap:6px;align-items:center}
 .code b{display:grid;place-items:center;width:38px;height:44px;border-radius:9px;background:light-dark(rgba(255,255,255,.8),rgba(0,0,0,.3));border:1px solid var(--hair);font:600 19px var(--ui)}
 .err{color:var(--bad);font-size:13px;margin:0;text-align:center}
+.cnt{margin:-4px 0 0;font-size:13px;color:var(--muted)}
+/* ---------- your PDFs (kept in this browser) ---------- */
+.lib{width:100%;border-radius:20px;padding:12px 8px 8px;display:grid;gap:4px}
+.lib-top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 4px 0 12px}
+.lib h2{margin:0;font-size:14px;font-weight:600}
+.lib h2 small{font-weight:400;color:var(--muted);margin-left:4px;font-size:12px}
+#libl{list-style:none;margin:0;padding:0;display:grid;gap:2px;max-height:min(44vh,400px);overflow:auto;overscroll-behavior:contain}
+.it{display:flex;align-items:center;border-radius:12px;padding:0 2px 0 4px}
+.it.cur{background:var(--hair)}
+.tick{flex:none;display:grid;place-items:center;width:36px;height:44px;cursor:pointer}
+.tick input{appearance:none;-webkit-appearance:none;width:20px;height:20px;margin:0;border-radius:6px;border:1.5px solid var(--muted);display:grid;place-items:center;cursor:pointer;transition:background .15s,border-color .15s}
+.tick input:checked{background:var(--acc);border-color:var(--acc)}
+.tick input:checked::after{content:"";width:10px;height:5px;border:2px solid var(--on-acc);border-top:0;border-right:0;rotate:-45deg;translate:0 -1px}
+.tick input:disabled{opacity:.5;cursor:default}
+.open{flex:1;border:0;background:none;text-align:left;padding:8px 6px;border-radius:10px;display:grid;gap:1px}
+.open b{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.open small{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.open small.bad{color:var(--bad)}
+.open:hover b{text-decoration:underline;text-underline-offset:2px}
+.rm{flex:none;width:36px;height:36px;border:0;background:none;border-radius:50%;color:var(--muted);display:grid;place-items:center;opacity:.65}
+.rm:hover{opacity:1;background:var(--hair);color:var(--ink)}
+.rm:disabled{visibility:hidden}
+.lib-act{display:grid;justify-items:center;gap:6px;padding:8px 6px 4px;border-top:1px solid var(--hair);margin-top:2px}
+.lib .fine{margin:0;padding:2px 8px 4px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
@@ -205,9 +229,9 @@ main{width:100%;max-width:440px;padding:0 22px;display:flex;flex-direction:colum
 
 <!-- the live screen; script moves it into the chosen device -->
 <div id="stage">
-  <div class="st st-idle" id="idle" role="button" tabindex="0" aria-label="Choose a PDF">
+  <div class="st st-idle" id="idle" role="button" tabindex="0" aria-label="Choose PDFs">
     <div class="pages sample" id="sample" aria-hidden="true"><h2>Chapter One</h2><p class="first">Every evening at six, Marta climbed the hundred and twelve steps to the lamp room, counting them under her breath the way her father had taught her.</p><p>“Storm coming,” Tomas called up from the door.</p><p>“There’s always a storm,” she said, and kept climbing.</p><p>At the top she wiped the great lens, trimmed the wick and wrote the time in the log, in the same small, careful hand she used for everything.</p><p>When the light finally turned, it swept across the water and the dark shapes of the islands, and for a moment the whole bay seemed to hold its breath.</p></div>
-    <div class="drop"><div class="doc" aria-hidden="true"></div><strong><span class="mouse">Drop a PDF</span><span class="touch">Add a PDF</span></strong></div>
+    <div class="drop"><div class="doc" aria-hidden="true"></div><strong><span class="mouse">Drop PDFs</span><span class="touch">Add PDFs</span></strong></div>
   </div>
   <div class="st st-busy" id="busy" hidden><div class="bar"><i id="barfill"></i></div><span id="busytxt"></span><button class="ghost" id="stop" aria-label="Stop">✕</button></div>
   <div class="st st-err" id="err" hidden><strong id="errh">That didn’t work</strong><span id="errt"></span><button class="ghost" id="again">Try another</button></div>
@@ -216,7 +240,7 @@ main{width:100%;max-width:440px;padding:0 22px;display:flex;flex-direction:colum
     <div class="foot"><button id="pp" aria-label="Previous page">‹</button><span id="pn">1 / 1</span><button id="np" aria-label="Next page">›</button></div>
   </div>
 </div>
-<input type="file" id="pick" accept="application/pdf,.pdf" hidden>
+<input type="file" id="pick" accept="application/pdf,.pdf" multiple hidden>
 
 <main>
   <div class="row">
@@ -250,8 +274,20 @@ main{width:100%;max-width:440px;padding:0 22px;display:flex;flex-direction:colum
     <div class="dest"><a class="url" id="url"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M1.8 8h12.4M8 1.8c2 2.2 2 10.2 0 12.4M8 1.8c-2 2.2-2 10.2 0 12.4" fill="none" stroke="currentColor" stroke-width="1.4"/></svg><span id="host"></span></a><button class="info" id="infobtn" aria-expanded="false" aria-controls="how" aria-label="Where to find it" title="Where to find it"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="7.2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M9 8v4.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="9" cy="5.4" r="1.05" fill="currentColor"/></svg></button></div>
     <p class="how" id="how" hidden></p>
     <div class="code" id="codebox" role="group" aria-label="Code"><b></b><b></b><b></b><b></b></div>
+    <p class="cnt" id="cnt" hidden></p>
     <button class="link" id="sendmore"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>Another PDF</button>
   </div>
+
+  <section class="lib glass" id="lib" hidden aria-labelledby="lib-h">
+    <div class="lib-top"><h2 id="lib-h">Your PDFs<small>on this device</small></h2><button class="link" id="selall">Select all</button></div>
+    <ul id="libl"></ul>
+    <div class="lib-act" id="libact" hidden>
+      <button class="go" id="sendsel">Send to Kobo</button>
+      <button class="link" id="dlsel" hidden><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v9M4 7l4 4 4-4M2 14h12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="dlseltxt">Download</span></button>
+      <p class="err" id="liberr" role="alert" hidden></p>
+    </div>
+    <p class="fine">Kept in this browser only. Tap one to open it, or tick several to send them together.</p>
+  </section>
   <p class="sr" id="live" aria-live="polite"></p>
 </main>
 
@@ -326,42 +362,104 @@ function render(){
   $('send').textContent=canSend?`Send to ${d.name}`:`Download for ${d.name}`;
   $('send').dataset.mode=canSend?'send':'download';
   $('dl').hidden=!canSend;
+  $('send').disabled=!!S.batch;
+  renderBar();
 }
 function fail(h,t){$('errh').textContent=h;$('errt').textContent=t;show('err');say(h+'. '+t)}
 
-/* ---------- load a PDF ---------- */
+/* ---------- your PDFs: kept in this browser (IndexedDB), so any of them can be opened and sent again ---------- */
+const MAXLIB=30,MAXSEND=20;
+const DB=(()=>{let p;
+  const open=()=>p||(p=new Promise((res,rej)=>{const r=indexedDB.open('pdf-to-ereader',1);
+    r.onupgradeneeded=()=>{r.result.createObjectStore('meta',{keyPath:'id'});r.result.createObjectStore('files')};
+    r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}));
+  const tx=(store,mode,fn)=>open().then(db=>new Promise((res,rej)=>{const t=db.transaction(store,mode),q=fn(t.objectStore(store));
+    t.oncomplete=()=>res(q&&q.result);t.onerror=t.onabort=()=>rej(t.error)}));
+  return{all:()=>tx('meta','readonly',s=>s.getAll()),put:m=>tx('meta','readwrite',s=>s.put(m)),
+    putFile:(id,f)=>tx('files','readwrite',s=>s.put(f,id)),file:id=>tx('files','readonly',s=>s.get(id)),
+    del:id=>Promise.all([tx('meta','readwrite',s=>s.delete(id)),tx('files','readwrite',s=>s.delete(id))])}})();
+const LIB=[],F=new Map(),sel=new Set(),ST=new Map();   // metadata newest first; open files and their books; ticked; row status
+const saveMeta=m=>DB.put(m).catch(()=>{});
+const byId=id=>LIB.find(m=>m.id===id);
+const nameOf=m=>m.t||m.title;
+DB.all().then(a=>{for(const m of a)if(!byId(m.id))LIB.push(m);LIB.sort((x,y)=>y.added-x.added);renderLib()}).catch(()=>{});
+
+const isPdf=f=>/pdf$/i.test(f.type)||/\.pdf$/i.test(f.name);
+async function addFiles(files){
+  const pdfs=[...files].filter(isPdf).slice(0,MAXLIB);
+  if(!pdfs.length)return fail('That isn’t a PDF','Choose a file that ends in .pdf.');
+  const ids=[],batch=[],t0=Date.now();
+  for(const file of pdfs){
+    let m=LIB.find(x=>x.name===file.name&&x.size===file.size&&x.mod===file.lastModified);   // the same PDF again: move it to the top
+    if(m)LIB.splice(LIB.indexOf(m),1);
+    else{m={id:rand(12),name:file.name,size:file.size,mod:file.lastModified,title:file.name.replace(/\.pdf$/i,'').replace(/_+/g,' ').trim()||'Untitled',sent:{}};
+      DB.putFile(m.id,file).catch(()=>{})}
+    m.added=t0-batch.length;batch.push(m);saveMeta(m);   // newest first, but a batch keeps the order it was picked in
+    if(!F.has(m.id))F.set(m.id,{id:m.id,file,t:m.t??null,a:m.a??null});
+    ids.push(m.id);
+  }
+  LIB.unshift(...batch);
+  while(LIB.length>MAXLIB)forget(LIB.at(-1).id);
+  if(ids.length>1){sel.clear();ids.slice(0,MAXSEND).forEach(id=>sel.add(id))}
+  renderLib();
+  if(ids.length>1)say(`${ids.length} PDFs added. They’re ticked in Your PDFs, ready to send together.`);
+  open(ids[0]);
+}
+function forget(id){
+  const i=LIB.findIndex(m=>m.id===id);if(i>=0)LIB.splice(i,1);
+  sel.delete(id);ST.delete(id);const f=F.get(id);if(f)f.cancel=true;F.delete(id);DB.del(id).catch(()=>{});
+  if(S.id===id){S.f=null;S.id=null;$('sent').hidden=true;show('idle');render()}
+}
+async function getF(id){
+  if(F.has(id))return F.get(id);
+  const file=await DB.file(id).catch(()=>null),m=byId(id);if(!file||!m)return null;
+  const f={id,file,t:m.t??null,a:m.a??null};F.set(id,f);return f;
+}
+/* convert once; the screen and a batch send can both wait on the same conversion */
+function ensureDoc(f){
+  if(f.doc)return Promise.resolve(f.doc);
+  if(!f.parsing){f.cancel=false;
+    f.parsing=Engine.parse(f,(i,n)=>{f.pct=i/n;
+      if(S.f===f){$('barfill').style.width=(i/n*100)+'%';$('busytxt').textContent=`${i} / ${n}`}
+      if(ST.has(f.id))setSt(f.id,`Converting… ${Math.round(i/n*100)}%`)})
+    .then(d=>{f.doc=d;const m=byId(f.id);if(m){m.title=d.title;m.pages=d.n;m.scanned=d.scanned;saveMeta(m);renderLib()}return d})
+    .finally(()=>f.parsing=null)}
+  return f.parsing;
+}
+
+/* ---------- open one on the screen ---------- */
 const pick=$('pick');
 $('idle').onclick=()=>pick.click();
 $('idle').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick.click()}};
 $('again').onclick=$('other').onclick=$('sendmore').onclick=()=>pick.click();
-pick.onchange=()=>{if(pick.files[0])load(pick.files[0]);pick.value=''};
+pick.onchange=()=>{if(pick.files.length)addFiles(pick.files);pick.value=''};
 let dc=0;const wrap=$('wrap');
 addEventListener('dragenter',e=>{e.preventDefault();dc++;wrap.classList.add('drag')});
 addEventListener('dragleave',()=>{if(--dc<=0){dc=0;wrap.classList.remove('drag')}});
 addEventListener('dragover',e=>e.preventDefault());
-addEventListener('drop',e=>{e.preventDefault();dc=0;wrap.classList.remove('drag');const f=[...e.dataTransfer.files].find(f=>/pdf$/i.test(f.type)||/\.pdf$/i.test(f.name));if(f)load(f);else if(e.dataTransfer.files.length)fail('That isn’t a PDF','Drop a file that ends in .pdf.')});
+addEventListener('drop',e=>{e.preventDefault();dc=0;wrap.classList.remove('drag');if(e.dataTransfer.files.length)addFiles(e.dataTransfer.files)});
 $('stop').onclick=()=>{if(S.f)S.f.cancel=true};
 
 const libs=new Promise(r=>document.readyState==='loading'?addEventListener('DOMContentLoaded',r):r());
-async function load(file){
+async function open(id){
   await libs;
   if(!window.Engine||!Engine.libsOk())return fail('Couldn’t start','The converter didn’t load. Check your connection and reload.');
-  if(S.f)S.f.cancel=true;
-  const f={file,title:'',author:'',cancel:false};S.f=f;
-  $('sent').hidden=true;$('senderr').hidden=true;render();
-  $('barfill').style.width='0';$('busytxt').textContent='';show('busy');say('Reflowing '+file.name);
-  try{
-    const doc=await Engine.parse(f,(i,n)=>{$('barfill').style.width=(i/n*100)+'%';$('busytxt').textContent=`${i} / ${n}`});
-    if(S.f!==f)return;
-    if(doc.scanned)return S.f=null,render(),fail('This PDF is scanned','Its pages are pictures, so there’s no text to reflow. Try a PDF with real text.');
-    f.doc=doc;S.page=0;S.pages=1;S.keep=0;
-    $('title').value=doc.title||'';$('author').value=doc.author||'';
-    preview();show('book');render();say(`Ready. ${doc.title}. ${S.api?'Send it to your '+DEV[S.dev].name+'.':''}`);
-  }catch(e){
-    if(S.f!==f)return;S.f=null;render();
+  const f=await getF(id);
+  if(!f){forget(id);renderLib();return fail('That PDF is gone','It’s no longer saved in this browser. Add it again.')}
+  S.f=f;S.id=id;
+  $('sent').hidden=true;$('senderr').hidden=true;render();renderLib();
+  if(!f.doc){$('barfill').style.width=((f.pct||0)*100)+'%';$('busytxt').textContent='';show('busy');say('Reflowing '+f.file.name)}
+  try{await ensureDoc(f)}
+  catch(e){
+    if(S.f!==f)return;S.f=null;S.id=null;render();renderLib();
     if(e&&e.name==='Cancel'){show('idle');say('Stopped');return}
-    console.error(e);fail('Couldn’t read this PDF','It may be damaged or password-protected.');
+    console.error(e);return fail('Couldn’t read this PDF','It may be damaged or password-protected.');
   }
+  if(S.f!==f)return;
+  if(f.doc.scanned)return S.f=null,S.id=null,render(),renderLib(),fail('This PDF is scanned','Its pages are pictures, so there’s no text to reflow. Try a PDF with real text.');
+  S.page=0;S.pages=1;S.keep=0;
+  $('title').value=f.t??f.doc.title??'';$('author').value=f.a??f.doc.author??'';
+  preview();show('book');render();say(`Ready. ${f.doc.title}. ${S.api?'Send it to your '+DEV[S.dev].name+'.':''}`);
 }
 
 /* ---------- on-screen preview ---------- */
@@ -405,55 +503,136 @@ $('pages').addEventListener('pointercancel',()=>sx=null);
 $('pages').onclick=e=>{if(swiped){swiped=false;return}const r=$('pages').getBoundingClientRect();turn(e.clientX-r.left<r.width/3?-1:1)};
 addEventListener('keydown',e=>{const a=document.activeElement;if($('book').hidden||/INPUT|SELECT|TEXTAREA/.test(a.tagName)||car.contains(a))return;if(e.key==='PageDown'||e.key==='ArrowRight')turn(1);if(e.key==='PageUp'||e.key==='ArrowLeft')turn(-1)});
 let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{goTo(S.dev,false);thumbs(false);if(S.f&&S.f.doc)paginate()},120)});
-let tt;$('title').oninput=$('author').oninput=()=>{clearTimeout(tt);tt=setTimeout(()=>S.f&&S.f.doc&&preview(),300)};
+let tt;$('title').oninput=$('author').oninput=()=>{clearTimeout(tt);tt=setTimeout(()=>{const f=S.f;if(!f||!f.doc)return;preview();
+  // remember edits with the PDF, so a later send (or a batch) uses them too
+  const m=byId(f.id),t=$('title').value.trim(),a=$('author').value.trim();
+  f.t=m.t=t&&t!==f.doc.title?t:null;f.a=m.a=a!==(f.doc.author||'')?a:null;saveMeta(m);renderLib()},300)};
 
-/* ---------- make the file, send it ---------- */
-async function make(){const f=S.f;f.title=$('title').value;f.author=$('author').value;return Engine.build(f,opts())}
+/* ---------- make the files, send them ---------- */
+function make(f){f.title=(f===S.f?$('title').value:f.t)||'';f.author=(f===S.f?$('author').value:f.a)||'';return Engine.build(f,opts())}
 function saveFile(out){const a=document.createElement('a');a.href=URL.createObjectURL(out.blob);a.download=out.filename;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}
 const ascii=(s,ext)=>(s.normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z0-9._-]+/g,'_').replace(/_+/g,'_').replace(/^[_.]+|[_.]+$/g,'').slice(0,80)||'book')+ext;
 const rand=n=>{const a='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789',b=crypto.getRandomValues(new Uint8Array(n));return Array.from(b,x=>a[x%62]).join('')};
-function busyBtn(t){$('send').disabled=!!t;if(t)$('send').textContent=t;else render()}
-
-$('dl').onclick=async()=>{try{saveFile(await make());say('Downloaded')}catch(e){console.error(e);showErr('Couldn’t make the file.')}};
-function showErr(t){$('senderr').textContent=t;$('senderr').hidden=false}
-$('send').onclick=async()=>{
-  $('senderr').hidden=true;
-  if($('send').dataset.mode==='download'){
-    try{busyBtn('Making your book…');saveFile(await make());busyBtn();say('Downloaded')}
-    catch(e){console.error(e);busyBtn();showErr('Couldn’t make the file.')}
-    return;
+// A phone may reach the server over IPv6 while the e-reader uses IPv4: learn our IPv4 so they still match.
+const getIp4=()=>Promise.race([fetch('https://api.ipify.org?format=json').then(r=>r.json()).then(j=>j.ip).catch(()=>null),new Promise(r=>setTimeout(()=>r(null),2500))]);
+async function upload(out,fmt,title,onp){
+  const ext={kepub:'.kepub.epub',epub:'.epub',mobi:'.mobi'}[fmt],name=ascii(out.filename.replace(/\.(kepub\.epub|epub|mobi)$/,''),ext);
+  const type=fmt==='mobi'?'application/x-mobipocket-ebook':'application/epub+zip';
+  let url;
+  if(S.api.blob){
+    const {upload}=await import('/vendor/blob-upload.js');
+    const r=await upload(`files/${rand(16)}/${name}`,out.blob,{access:'public',handleUploadUrl:'/api/upload',contentType:type,onUploadProgress:p=>onp(Math.round(p.percentage))});
+    url=r.url;
+  }else{
+    const r=await fetch(`/api/local-upload?format=${fmt}&name=${encodeURIComponent(name)}`,{method:'POST',body:out.blob});
+    if(!r.ok)throw new Error('upload');url=(await r.json()).url;
   }
+  return {url,name,format:fmt,size:out.blob.size,title:title.slice(0,200)};
+}
+/* status line on a row of Your PDFs (and on the big button, when it started the send) */
+function setSt(id,t,bad){ST.set(id,{t,bad});const li=document.querySelector(`#libl [data-id="${id}"] small`);if(li){li.textContent=t;li.classList.toggle('bad',!!bad)}
+  if(S.main&&id===S.id)$('send').textContent=t}
+function showErr(t,where){const e=$(where);e.textContent=t;e.hidden=false}
+
+// Converts, builds and sends (or downloads) each PDF in turn. One code covers all of them.
+async function run(ids,download,where){
+  if(S.batch||!ids.length)return;
+  const d=DEV[S.dev],fmt=d.fmt,dev=S.dev;
+  S.batch=true;S.main=where==='senderr';
+  $('senderr').hidden=$('liberr').hidden=true;$('sent').hidden=true;
+  ids.forEach(id=>setSt(id,'Waiting…'));render();renderLib();
+  const ip4=download?null:getIp4(),done=[];let failed=0,stopped=false;
   try{
-    busyBtn('Making your book…');
-    const out=await make(),fmt=DEV[S.dev].fmt,ext={kepub:'.kepub.epub',epub:'.epub',mobi:'.mobi'}[fmt];
-    const name=ascii(out.filename.replace(/\.(kepub\.epub|epub|mobi)$/,''),ext);
-    const type=fmt==='mobi'?'application/x-mobipocket-ebook':'application/epub+zip';
-    busyBtn('Sending…');
-    // A phone may reach the server over IPv6 while the e-reader uses IPv4: learn our IPv4 so they still match.
-    const ip4=await Promise.race([fetch('https://api.ipify.org?format=json').then(r=>r.json()).then(j=>j.ip).catch(()=>null),new Promise(r=>setTimeout(()=>r(null),2500))]);
-    let url;
-    if(S.api.blob){
-      const {upload}=await import('/vendor/blob-upload.js');
-      const r=await upload(`files/${rand(16)}/${name}`,out.blob,{access:'public',handleUploadUrl:'/api/upload',contentType:type,
-        onUploadProgress:p=>busyBtn(`Sending… ${Math.round(p.percentage)}%`)});
-      url=r.url;
-    }else{
-      const r=await fetch(`/api/local-upload?format=${fmt}&name=${encodeURIComponent(name)}`,{method:'POST',body:out.blob});
-      if(!r.ok)throw new Error('upload');url=(await r.json()).url;
+    for(const id of ids){
+      const m=byId(id);if(!m)continue;
+      try{
+        const f=await getF(id);if(!f)throw Object.assign(new Error(),{msg:'No longer saved here. Add it again.'});
+        if(!f.doc)setSt(id,'Converting…');
+        await ensureDoc(f);
+        if(f.doc.scanned)throw Object.assign(new Error(),{msg:'Scanned: no text to reflow'});
+        setSt(id,'Making the book…');
+        const out=await make(f);
+        if(download){await saveFile(out);done.push({m});setSt(id,'Downloaded');continue}
+        setSt(id,'Sending…');
+        done.push({m,book:await upload(out,fmt,((f===S.f?$('title').value:f.t)||'').trim()||f.doc.title,p=>setSt(id,`Sending… ${p}%`))});
+        setSt(id,'Ready to send');
+      }catch(e){
+        failed++;if(e&&e.name==='Cancel')stopped=true;
+        console.error(e);setSt(id,e&&e.name==='Cancel'?'Stopped':(e&&e.msg)||(e&&/claude\.ai/.test(e.message||'')&&e.message)||(download?'Couldn’t make this one':'Couldn’t send this one'),true);
+      }
     }
-    const r=await fetch('/api/send',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url,name,format:fmt,size:out.blob.size,title:($('title').value.trim()||S.f.doc.title).slice(0,200),ip4})});
+    if(download){
+      done.forEach(x=>ST.delete(x.m.id));
+      say(done.length?`Downloaded ${done.length} ${done.length===1?'book':'books'}`:'Nothing downloaded');
+      if(!done.length&&!stopped)showErr('Couldn’t make the file.',where);
+      return;
+    }
+    if(!done.length){if(!stopped)showErr('Couldn’t send it. You can download the file instead.',where);if(where==='senderr')$('dl').hidden=false;return}
+    const r=await fetch('/api/send',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({books:done.map(x=>x.book),ip4:await ip4})});
     const j=await r.json();if(!r.ok)throw new Error(j.error||'send');
-    busyBtn();showSent(j.code);
-  }catch(e){console.error(e);busyBtn();showErr((e&&e.message&&!/^(upload|send)$/.test(e.message)&&e.message.length<120?e.message:'Couldn’t send it.')+' You can download the file instead.');$('dl').hidden=false}
-};
+    const now=Date.now();
+    done.forEach(x=>{x.m.sent={...x.m.sent,[dev]:now};x.m.code=j.code;saveMeta(x.m);ST.delete(x.m.id)});
+    showSent(j.code,done.length,failed);
+  }catch(e){
+    console.error(e);done.forEach(x=>ST.delete(x.m.id));
+    showErr((e&&e.message&&!/^(upload|send)$/.test(e.message)&&e.message.length<120?e.message:'Couldn’t send it.')+' You can download instead.',where);
+    if(where==='senderr')$('dl').hidden=false;
+  }finally{S.batch=false;S.main=false;render();renderLib()}
+}
+$('send').onclick=()=>S.id&&run([S.id],$('send').dataset.mode==='download','senderr');
+$('dl').onclick=()=>S.id&&run([S.id],true,'senderr');
+const ticked=()=>LIB.filter(m=>sel.has(m.id)).map(m=>m.id);
+$('sendsel').onclick=()=>run(ticked(),!S.api,'liberr');
+$('dlsel').onclick=()=>run(ticked(),true,'liberr');
+
+/* ---------- the list ---------- */
+const ago=t=>{const m=Math.round((Date.now()-t)/60000),h=Math.round(m/60),d=Math.round(h/24);return m<1?'just now':m<60?m+' min ago':h<24?h+' h ago':d===1?'yesterday':d<30?d+' days ago':new Date(t).toLocaleDateString()};
+const kb=n=>n>1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB';
+function metaLine(m){
+  const parts=[m.pages?m.pages+(m.pages===1?' page':' pages'):kb(m.size)];
+  const last=Object.entries(m.sent||{}).sort((a,b)=>b[1]-a[1])[0];
+  if(m.scanned)parts.push('scanned, can’t convert');
+  else if(last)parts.push(`sent to ${DEV[last[0]].name} ${ago(last[1])}`);
+  else parts.push('added '+ago(m.added));
+  return parts.join(' · ');
+}
+const X='<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>';
+function renderLib(){
+  $('lib').hidden=!LIB.length;
+  for(const id of sel)if(!byId(id))sel.delete(id);
+  $('libl').innerHTML=LIB.map(m=>{const st=ST.get(m.id),cur=m.id===S.id&&!!S.f,n=esc(nameOf(m));
+    return `<li class="it${cur?' cur':''}" data-id="${m.id}"><label class="tick"><input type="checkbox"${sel.has(m.id)?' checked':''}${S.batch?' disabled':''} aria-label="Tick ${n}"></label>`+
+      `<button class="open"${cur?' aria-current="true"':''}${S.batch?' disabled':''} title="${n}"><b>${n}</b><small${st&&st.bad?' class="bad"':''}>${esc(st?st.t:metaLine(m))}</small></button>`+
+      `<button class="rm" aria-label="Remove ${n}" title="Remove"${S.batch?' disabled':''}>${X}</button></li>`}).join('');
+  renderBar();
+}
+function renderBar(){
+  const n=sel.size,d=DEV[S.dev],books=n+(n===1?' book':' books');
+  $('libact').hidden=!n;
+  $('sendsel').textContent=S.api?`Send ${books} to ${d.name}`:`Download ${books} for ${d.name}`;
+  $('sendsel').disabled=$('dlsel').disabled=$('selall').disabled=!!S.batch;
+  $('dlsel').hidden=!S.api;$('dlseltxt').textContent=`Download ${n===1?'':n}`.trim();
+  $('selall').textContent=n&&n>=Math.min(LIB.length,MAXSEND)?'Untick all':'Tick all';
+  $('selall').hidden=LIB.length<2;
+}
+$('libl').addEventListener('change',e=>{const li=e.target.closest('[data-id]');if(!li)return;const id=li.dataset.id;
+  if(e.target.checked){if(sel.size>=MAXSEND){e.target.checked=false;say(`You can send up to ${MAXSEND} at a time.`);return}sel.add(id)}else sel.delete(id);
+  renderBar()});
+$('libl').addEventListener('click',e=>{const li=e.target.closest('[data-id]');if(!li||S.batch)return;const id=li.dataset.id;
+  if(e.target.closest('.rm')){const m=byId(id);forget(id);renderLib();say('Removed '+(m?nameOf(m):''));return}
+  if(e.target.closest('.open')){if(id!==S.id||!S.f)open(id);
+    wrap.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'nearest'})}});
+$('selall').onclick=()=>{const all=$('selall').textContent==='Tick all';sel.clear();if(all)LIB.slice(0,MAXSEND).forEach(m=>sel.add(m.id));
+  $('libl').querySelectorAll('[data-id]').forEach(li=>li.querySelector('input').checked=sel.has(li.dataset.id));renderBar()};
 function once(k){try{if(localStorage.getItem(k))return false;localStorage.setItem(k,'1')}catch(e){}return true}
-function showSent(code){
+function showSent(code,n=1,failed=0){
   const d=DEV[S.dev],host=location.host;
   const first=once('how-'+S.dev);   // first send to this kind of device: show where to go, once
   $('host').textContent=host;$('how').textContent=d.how;$('how').hidden=!first;$('infobtn').setAttribute('aria-expanded',first);
   $('infobtn').setAttribute('aria-label',`Where to find it on your ${d.name}`);$('infobtn').title=`On your ${d.name}`;
   $('codebox').querySelectorAll('b').forEach((b,i)=>b.textContent=code[i]);
-  say(`Sent. On your ${d.name}, open the web browser and go to ${host}. Code ${code.split('').join(' ')}.`);
+  $('cnt').hidden=n<2&&!failed;$('cnt').textContent=(n>1?`${n} books, one code.`:'1 book.')+(failed?` ${failed} didn’t make it: see Your PDFs.`:'');
+  say(`Sent${n>1?' '+n+' books':''}. On your ${d.name}, open the web browser and go to ${host}. Code ${code.split('').join(' ')}.`);
   $('sent').hidden=false;fade2($('sent'));render();
   $('sent').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'nearest'});
 }
