@@ -137,6 +137,21 @@ test('the IPv4 proof is read from a header, not the URL', async () => {
   assert.equal((await call(inbox, { headers: { ...phone, 'x-ipv4-proof': w.json.proof } })).json.books.length, 1);
 });
 
+test('several books share one code, and each link is checked', async () => {
+  const url = (n) => `/api/file?p=files%2Fabc123%2Fbook${n}.epub&f=epub`;
+  const books = [1, 2, 3].map((n) => ({ url: url(n), format: 'epub', title: `Book ${n}`, name: `book${n}.epub` }));
+  const r = await call(send, { method: 'POST', headers: { 'x-real-ip': '198.51.100.20' }, body: { books } });
+  assert.equal(r.status, 200);
+  assert.match(r.json.code, /^[A-HJ-NP-Z2-9]{6}$/);
+  assert.equal((await call(inbox, { query: { code: r.json.code } })).json.books.length, 3);
+  // one bad link spoils the whole batch
+  const bad = [...books, { url: 'https://evil.example/x.epub', format: 'epub' }];
+  assert.equal((await call(send, { method: 'POST', body: { books: bad } })).status, 400);
+  // a claimed IPv4 address in a batch is ignored too
+  await call(send, { method: 'POST', headers: { 'x-real-ip': '2001:db8:9::1' }, body: { books, ip4: '198.51.100.21' } });
+  assert.equal((await call(inbox, { headers: { 'x-real-ip': '198.51.100.21' } })).json.books.length, 0);
+});
+
 test('send rejects file links outside local storage', async () => {
   for (const url of ['https://evil.example/book.epub', '/api/file?p=..%2Fsecret&f=epub'])
     assert.equal((await call(send, { method: 'POST', body: { url, format: 'epub' } })).status, 400, url);

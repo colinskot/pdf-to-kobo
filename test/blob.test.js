@@ -41,6 +41,13 @@ test('a good link is kept, minus any query or fragment', async () => {
   assert.equal(fileUrl('https://ABCDEF123.public.blob.vercel-storage.com/files/AAAAAAAAAAAAAAAA/book.kepub.epub'), base + '?download=1');
 });
 
+test('a batch with one file from another store is refused', async () => {
+  const ok = 'https://abcdef123.public.blob.vercel-storage.com/files/AAAAAAAAAAAAAAAA/book.epub';
+  const evil = 'https://someoneelse.public.blob.vercel-storage.com/files/AAAAAAAAAAAAAAAA/book.epub';
+  const r = await call(send, { method: 'POST', body: { books: [{ url: ok, format: 'epub' }, { url: evil, format: 'epub' }] } });
+  assert.equal(r.status, 400);
+});
+
 test('uploads are capped at 50 MB', async () => {
   const src = await import('node:fs').then((fs) => fs.readFileSync(new URL('../api/upload.js', import.meta.url), 'utf8'));
   assert.match(src, /maximumSizeInBytes:\s*50 \* 1024 \* 1024/);

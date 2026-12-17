@@ -15,6 +15,7 @@ h1{font-size:30px;margin:0 0 4px}
 .book b{display:block;font-size:22px;margin-bottom:2px;word-wrap:break-word}
 .book small{display:block;color:#444;font-size:16px;margin-bottom:12px}
 .dl{display:block;text-align:center;background:#000;color:#fff;text-decoration:none;font-weight:bold;font-size:22px;padding:16px;border-radius:10px}
+.dl.done{background:#fff;color:#000;border:2px solid #000;font-size:18px;padding:12px}
 .dl.alt{background:#fff;color:#000;border:2px solid #000;font-size:18px;padding:10px}
 .note{font-size:16px;margin:10px 0 0}
 .empty{border:2px dashed #000;border-radius:12px;padding:18px;margin:0 0 16px}
@@ -59,6 +60,10 @@ button,input{font-family:inherit;font-size:20px}
   }
   function size(n){return n>1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB'}
   function ago(t){var m=Math.round((new Date().getTime()-t)/60000);return m<1?'just now':m===1?'1 minute ago':m<60?m+' minutes ago':'over an hour ago'}
+  // Remember which books this e-reader already downloaded, so a list of several can be worked through.
+  var got={};try{got=JSON.parse(localStorage.getItem('got')||'{}')||{}}catch(e){}
+  function key(b){return b.code+'/'+b.name}
+  function mark(k){got[k]=new Date().getTime();try{var n=new Date().getTime(),k2;for(k2 in got)if(n-got[k2]>864e5)delete got[k2];localStorage.setItem('got',JSON.stringify(got))}catch(e){}}
   var KIND={kepub:'Kobo book',epub:'EPUB book',mobi:'Kindle book'};
   function fits(f){return dev==='other'||(dev==='kobo'?f!=='mobi':f==='mobi')}
   function show(books,fromCode){
@@ -66,15 +71,17 @@ button,input{font-family:inherit;font-size:20px}
     for(i=0;i<books.length;i++)(fits(books[i].format)?ok:no).push(books[i]);
     books=ok.concat(no);
     for(i=0;i<books.length;i++){
-      b=books[i];
+      b=books[i];var done=!!got[key(b)];
       h+='<div class="book"><b>'+esc(b.title||b.name)+'</b><small>'+KIND[b.format]+' · '+size(b.size)+' · '+ago(b.at)+'</small>'+
-        '<a class="dl'+(fits(b.format)?'':' alt')+'" href="'+esc(b.url)+'">Download</a>'+
+        '<a class="dl'+(!fits(b.format)?' alt':done?' done':'')+'" data-k="'+esc(key(b))+'" href="'+esc(b.url)+'">'+(done?'Downloaded ✓ · again':'Download')+'</a>'+
         (fits(b.format)?'<p class="note">'+(dev==='kindle'?'When it finishes, it’s in your Library.':'When it finishes, press Home. It’s in My Books.')+'</p>'
           :'<p class="note"><b>This file is made for '+(b.format==='mobi'?'Kindle':'Kobo')+'.</b> Send it again with '+(dev==='kindle'?'Kindle':'Kobo')+' chosen.</p>')+'</div>';
     }
     el('list').innerHTML=h;
+    var a=el('list').getElementsByTagName('a');
+    for(i=0;i<a.length;i++)a[i].onclick=function(){var k=this.getAttribute('data-k');mark(k);var me=this;setTimeout(function(){if(me.className==='dl'){me.className='dl done';me.innerHTML='Downloaded ✓ · again'}},300)};
     el('empty').className=books.length?'empty hide':'empty';
-    el('sub').innerHTML=books.length?(fromCode?'Here’s the book for that code.':'Sent from this Wi‑Fi in the last hour.'):'Books sent from this Wi‑Fi appear here for an hour.';
+    el('sub').innerHTML=books.length?(fromCode?(books.length>1?'Here are the '+books.length+' books for that code. Download each one.':'Here’s the book for that code.'):(books.length>1?books.length+' books sent from this Wi‑Fi in the last hour. Download each one.':'Sent from this Wi‑Fi in the last hour.')):'Books sent from this Wi‑Fi appear here for an hour.';
   }
   function load(){
     get('/api/inbox',function(s,j){

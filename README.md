@@ -6,11 +6,15 @@ PDFs keep their printed page layout, so on an e-reader you get long lines of tin
 
 ## How it works for you
 
-1. On your phone or computer, open the site and drop a PDF on the drawn e-reader. Swipe (or tap **Kobo** / **Kindle**) to pick your device.
+1. On your phone or computer, open the site and drop one or more PDFs on the drawn e-reader. Swipe (or tap **Kobo** / **Kindle**) to pick your device.
 2. Tap **Send to Kobo** (or **Send to Kindle**).
 3. On the e-reader, open its web browser and go to the same site. Your book is listed. Tap **Download**.
    - **Kobo:** More → Beta features → Web browser. The book lands in My Books.
    - **Kindle:** ⋮ → Web Browser. The book lands in your Library.
+
+**Several at once:** drop or pick several PDFs and they're all ticked under **Your PDFs**. Tap **Send 3 books to Kobo**: they're converted one after another and share one code. On the e-reader each has its own **Download** button, and the ones already downloaded are marked.
+
+**Your PDFs:** every PDF you add is kept in that browser (the last 30), with when it was sent and to which device. Tap one to open it again, or tick a few to send them again. Nothing about this list leaves the device.
 
 There is no account and no pairing step. The e-reader shows the books sent from the **same Wi-Fi** in the last hour. If the phone and e-reader are on different networks (say the phone is on cellular), every send also gets a 6-character code you can type on the e-reader instead. Codes work for an hour.
 
@@ -29,6 +33,7 @@ Checked so far: the EPUBs pass [EPUBCheck](https://github.com/w3c/epubcheck) 5.1
 ## Privacy
 
 - The PDF is converted in your browser and never uploaded. Only the finished ebook is sent, and only when you tap Send.
+- The **Your PDFs** list and the PDFs in it are stored in the browser (IndexedDB) on that device only. Remove one with ×, or clear the site's data to remove them all.
 - Sent books are stored in Vercel Blob and delete themselves after a day. They appear on e-readers on your network for an hour.
 - Networks are matched by a keyed hash of the public IP address. The IP itself is not stored.
 - An e-reader sees only books sent from its own public IP address. On shared networks (a café, a campus, some mobile carriers) that can include other people's books, and they can see yours.
