@@ -17,9 +17,8 @@ swap("fetch('/api/config').then(r=>r.ok?r.json():null).then(c=>{S.api=c;render()
   "const dlP=(window.claude&&typeof window.claude.use==='function'?window.claude.use('downloads'):Promise.resolve(null)).catch(()=>null);");
 swap("function saveFile(out){const a=document.createElement('a');a.href=URL.createObjectURL(out.blob);a.download=out.filename;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}",
   "async function saveFile(out){const d=await dlP;if(!d)throw new Error('Open this page on claude.ai to download.');await d.save({filename:out.filename,data:out.blob})}");
-s = s.replaceAll('saveFile(await make())', 'await saveFile(await make())');
-swap("busyBtn();showErr('Couldn’t make the file.')}", "busyBtn();showErr(e&&/claude\\.ai/.test(e.message)?e.message:'Couldn’t save the file.')}");
 swap('Converted in your browser. Sent books delete after a day. <a', 'Converted in your browser. Nothing is uploaded. Copy the file to your e-reader over USB. <a');
+swap('Kept in this browser only. Tap one to open it, or tick several to send them together.', 'Kept for this visit. Tap one to open it, or tick several to download them together.');
 mkdirSync(new URL('dist/', root), { recursive: true });
 writeFileSync(new URL('dist/artifact.html', root), s);
 console.log('dist/artifact.html', s.length, 'bytes');

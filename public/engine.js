@@ -10,7 +10,7 @@ function libsOk(){return !!(window.pdfjsLib&&window.JSZip)}
    pdf.js wraps a cross-origin worker itself, and falls back to the page thread if workers are blocked. */
 function useWorker(){const o=pdfjsLib.GlobalWorkerOptions;if(o.workerSrc)return;
   const t=[...document.scripts].find(s=>/pdf(\.min)?\.js(\?|$)/.test(s.src));
-  o.workerSrc=t?t.src.replace(/pdf(\.min)?\.js/,'pdf.worker$1.js'):'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'}
+  o.workerSrc=t?t.src.replace(/pdf(\.min)?\.js(?=\?|$)/,'pdf.worker$1.js'):'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'}
 async function snap(page,width){
   const v1=page.getViewport({scale:1});
   const vp=page.getViewport({scale:width/v1.width});
