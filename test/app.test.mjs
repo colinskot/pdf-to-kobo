@@ -222,7 +222,7 @@ describe('sending', () => {
     await page.click('#send');
     await page.waitForSelector('#sent:not([hidden])', { timeout: 60000 });
     const code = (await page.$$eval('#codebox b', (b) => b.map((x) => x.textContent).join(''))).trim();
-    assert.match(code, /^[A-HJ-NP-Z2-9]{6}$/);
+    assert.match(code, /^[A-HJ-NP-Z2-9]{5}$/);
     const inbox = await (await fetch(`${env.app.origin}/api/inbox?code=${code}`)).json();
     assert.equal(inbox.books.length, 1);
     assert.equal(inbox.books[0].title, 'The Test Book');
