@@ -210,6 +210,7 @@ main{width:100%;max-width:440px;padding:0 22px;display:flex;flex-direction:colum
 .rm{flex:none;width:36px;height:36px;border:0;background:none;border-radius:50%;color:var(--muted);display:grid;place-items:center;opacity:.65}
 .rm:hover{opacity:1;background:var(--hair);color:var(--ink)}
 .rm:disabled{visibility:hidden}
+.rm.sure{width:auto;padding:0 12px;border-radius:99px;background:var(--bad);color:light-dark(#fff,#2A0E0A);opacity:1;font-size:13px;font-weight:600}
 .lib-act{display:grid;justify-items:center;gap:6px;padding:8px 6px 4px;border-top:1px solid var(--hair);margin-top:2px}
 .lib .fine{margin:0;padding:2px 8px 4px}
 /* phones turned sideways (kept last so it overrides the rules above): too short to fit device and controls together, so the device gets the height and the controls sit a short scroll below */
@@ -676,8 +677,18 @@ function renderBar(){
 $('libl').addEventListener('change',e=>{const li=e.target.closest('[data-id]');if(!li)return;const id=li.dataset.id;
   if(e.target.checked){if(sel.size>=MAXSEND){e.target.checked=false;say(`You can send up to ${MAXSEND} at a time.`);return}sel.add(id)}else sel.delete(id);
   renderBar()});
+let armed=null;
+function disarm(){if(!armed)return;const {b,t}=armed;armed=null;clearTimeout(t);
+  if(b.isConnected){b.classList.remove('sure');b.innerHTML=X;b.setAttribute('aria-label',b.dataset.l)}}
+document.addEventListener('pointerdown',e=>{if(armed&&e.target.closest('.rm')!==armed.b)disarm()},true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape')disarm()});
 $('libl').addEventListener('click',e=>{const li=e.target.closest('[data-id]');if(!li||S.batch)return;const id=li.dataset.id;
-  if(e.target.closest('.rm')){const m=byId(id);forget(id);renderLib();say('Removed '+(m?nameOf(m):''));return}
+  const rm=e.target.closest('.rm');
+  if(rm){const m=byId(id),n=m?nameOf(m):'';
+    // two taps: the first asks, the second removes
+    if(armed&&armed.b===rm){disarm();forget(id);renderLib();say('Removed '+n);return}
+    disarm();rm.dataset.l=rm.getAttribute('aria-label');rm.classList.add('sure');rm.textContent='Remove';rm.setAttribute('aria-label',`Tap again to remove ${n}`);
+    armed={b:rm,t:setTimeout(disarm,4000)};say(`Tap Remove again to remove ${n}`);return}
   if(e.target.closest('.open')){if(id!==S.id||!S.f)open(id);
     wrap.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'nearest'})}});
 $('selall').onclick=()=>{const all=$('selall').textContent==='Tick all';sel.clear();if(all)LIB.slice(0,MAXSEND).forEach(m=>sel.add(m.id));

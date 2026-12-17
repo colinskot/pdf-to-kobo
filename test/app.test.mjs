@@ -195,8 +195,18 @@ describe('Your PDFs', () => {
     // a saved PDF opens again from the list
     await page.click('#libl [data-id]:nth-child(2) .open');
     assert.equal((await settle(page)).state, 'book');
-    // and can be removed
-    await page.click('#libl [data-id]:nth-child(1) .rm');
+    // removing takes two taps: one tap only asks, and goes back after a few seconds or a tap elsewhere
+    const rm = '#libl [data-id]:nth-child(1) .rm';
+    await page.click(rm);
+    assert.equal((await rows()).length, 2, 'one tap must not remove');
+    assert.equal((await page.textContent(rm)).trim(), 'Remove');
+    await page.click('#lib-h');
+    assert.equal((await page.textContent(rm)).trim(), '', 'a tap elsewhere puts the × back');
+    await page.click(rm);
+    await page.waitForFunction((s) => !document.querySelector(s).classList.contains('sure'), rm, { timeout: 6000 });
+    assert.equal((await rows()).length, 2, 'it gives up after a few seconds');
+    await page.click(rm);
+    await page.click(rm);
     assert.equal((await rows()).length, 1);
     await page.context().close();
   });
