@@ -19,7 +19,7 @@ swap("function saveFile(out){const a=document.createElement('a');a.href=URL.crea
   "async function saveFile(out){const d=await dlP;if(!d)throw new Error('Open this page on claude.ai to download.');await d.save({filename:out.filename,data:out.blob})}");
 s = s.replaceAll('saveFile(await make())', 'await saveFile(await make())');
 swap("busyBtn();showErr('Couldn’t make the file.')}", "busyBtn();showErr(e&&/claude\\.ai/.test(e.message)?e.message:'Couldn’t save the file.')}");
-swap('<p class="fine" id="fine">Converted in your browser. Sent books delete after a day.</p>', '<p class="fine" id="fine">Converted in your browser. Nothing is uploaded. Copy the file to your e-reader over USB.</p>');
+swap('Converted in your browser. Sent books delete after a day. <a', 'Converted in your browser. Nothing is uploaded. Copy the file to your e-reader over USB. <a');
 mkdirSync(new URL('dist/', root), { recursive: true });
 writeFileSync(new URL('dist/artifact.html', root), s);
 console.log('dist/artifact.html', s.length, 'bytes');

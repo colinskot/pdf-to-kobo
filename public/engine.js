@@ -88,7 +88,7 @@ function structure(doc,o){
   const gaps=[];
   for(const p of pages){const b=p.lines.filter(isBody);for(let i=1;i<b.length;i++){const d=b[i].y-b[i-1].y;if(d>body*0.5&&d<body*3)gaps.push(d)}}
   const gap=pct(gaps,0.5)||body*1.25;
-  const blocks=[];let cur=null,prev=null;const wpl=[];
+  const blocks=[];let cur=null,prev=null;const wpl=[];let byGap=0,byIndent=0;
   pages.forEach((p,pi)=>{
     if(p.img&&o.cover&&p.img===doc.cover)return;   // page 1 is already the cover: don't repeat it
     if(p.img&&o.images){blocks.push({k:'img',img:p.img});cur=null;prev=null;return}
@@ -107,9 +107,9 @@ function structure(doc,o){
       if(isBody(l)&&l.x1>c.right-body*2) wpl.push(l.t.split(' ').length);
       let brk=!cur;
       if(!brk){
-        if(prev.pi===pi){const dy=l.y-prev.y;if(dy>gap*1.45&&dy<p.h*0.5)brk=true}
+        if(prev.pi===pi){const dy=l.y-prev.y;if(dy>gap*1.45&&dy<p.h*0.5){brk=true;byGap++}}
         if(c.hang){if(l.x0<c.left+body*0.4)brk=true}
-        else if(l.x0>c.left+body*0.8&&l.x0<c.left+body*6)brk=true;
+        else if(l.x0>c.left+body*0.8&&l.x0<c.left+body*6){brk=true;byIndent++}
         if(!c.hang&&prev.x1<prev.right-body*2.5&&/[.!?:;"”’)\]]$/.test(prev.t))brk=true;
       }
       if(brk){cur={k:'p',t:l.t};blocks.push(cur)}
@@ -119,7 +119,9 @@ function structure(doc,o){
   });
   for(const b of blocks) if(b.k==='h'&&b.t.split(' ').length>20){b.k='p';delete b.lvl}
   const chapters=chapterize(blocks,doc.title);
-  return {blocks,chapters,wpl:wpl.length?Math.round(pct(wpl,0.5)):0};
+  // which paragraph style the PDF itself uses: spaced only when gaps clearly outnumber indents
+  const para=byGap>=5&&byGap>byIndent*2?'spaced':'indent';
+  return {blocks,chapters,para,breaks:{gap:byGap,indent:byIndent},wpl:wpl.length?Math.round(pct(wpl,0.5)):0};
 }
 function join(a,b,hyph){
   if(a.endsWith('\u00AD'))return a.slice(0,-1)+b;
