@@ -14,7 +14,7 @@ export default async function handler(req, res) {
         if (!/^files\/[A-Za-z0-9]{16}\/[A-Za-z0-9._-]{1,120}\.(kepub\.epub|epub|mobi)$/.test(pathname)) throw new Error('Bad file name');
         return {
           allowedContentTypes: ['application/epub+zip', 'application/x-mobipocket-ebook'],
-          maximumSizeInBytes: 150 * 1024 * 1024,
+          maximumSizeInBytes: 50 * 1024 * 1024, // books made from PDFs are far smaller; a lower cap limits abuse
           addRandomSuffix: false,
           ttlDays: 1,
         };
