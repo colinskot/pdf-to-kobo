@@ -8,8 +8,12 @@ const engine = readFileSync(new URL('public/engine.js', root), 'utf8');
 const swap = (a, b) => { if (!s.includes(a)) throw new Error('Missing: ' + a.slice(0, 60)); s = s.replace(a, () => b); };
 swap(/<script>\/\* E-readers go straight[\s\S]*?<\/script>\n/.exec(s)[0], '');
 swap('<title>PDF to e-reader</title>', '<title>PDF to Kobo</title>\n<meta name="claude:search" content="A converter that turns a PDF into a reflowable ebook for a Kobo or Kindle. You drop the PDF onto a realistic drawn e-reader sitting in soft window light, page through the converted book on its screen, and download a Kobo EPUB, EPUB or Kindle MOBI file. Also known as a PDF to EPUB or PDF to MOBI converter.">');
-swap('<script src="/engine.js"></script>', '<script>\n' + engine + '\n</script>');
-swap("fetch('/api/config').then(r=>r.ok?r.json():null).then(c=>{S.api=c;render()}).catch(()=>{});\nfetch('https://api.ipify.org?format=json').then(r=>r.json()).then(j=>S.ip4=j.ip).catch(()=>{});",
+swap('<link rel="apple-touch-icon" href="/apple-touch-icon.png">\n', '');
+// No /fonts folder in an artifact: load the same two fonts from Google Fonts.
+swap(/<link rel="preload" href="\/fonts\/inter[\s\S]*?<style>\n@font-face[^\n]*\n@font-face[^\n]*\n/.exec(s)[0],
+  '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Literata:opsz,wght@7..72,400;7..72,600&display=swap" rel="stylesheet">\n<style>\n');
+swap('<script defer src="/engine.js"></script>', '<script>\n' + engine + '\n</script>');
+swap("fetch('/api/config').then(r=>r.ok?r.json():null).then(c=>{S.api=c;render()}).catch(()=>{});",
   "const dlP=(window.claude&&typeof window.claude.use==='function'?window.claude.use('downloads'):Promise.resolve(null)).catch(()=>null);");
 swap("function saveFile(out){const a=document.createElement('a');a.href=URL.createObjectURL(out.blob);a.download=out.filename;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}",
   "async function saveFile(out){const d=await dlP;if(!d)throw new Error('Open this page on claude.ai to download.');await d.save({filename:out.filename,data:out.blob})}");

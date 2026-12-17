@@ -16,12 +16,13 @@ There is no account and no pairing step. The e-reader shows the books sent from 
 
 ## What it makes
 
-| Device | Default | Other choice |
-| --- | --- | --- |
-| Kobo | Kobo EPUB (`.kepub.epub`): Kobo's own reader, faster page turns, reading stats | Plain EPUB |
-| Kindle | MOBI: the one book format the Kindle browser will download | EPUB, to upload yourself at [amazon.com/sendtokindle](https://www.amazon.com/sendtokindle) |
+| Device | File |
+| --- | --- |
+| Kobo | Kobo EPUB (`.kepub.epub`): Kobo's own reader, faster page turns, reading stats |
+| Kindle | MOBI: the one book format the Kindle browser will download |
+| Other | EPUB |
 
-Visible option: paragraph style (indented or spaced). Under **More options**: file type, title, author, and switches for removing page numbers, headers and footers, joining words split across lines, keeping picture-only pages, and using page 1 as the cover.
+Visible option: paragraph style (indented or spaced). Under **More options**: title, author, and switches for removing page numbers, headers and footers, joining words split across lines, keeping picture-only pages, and using page 1 as the cover.
 
 Checked so far: the EPUBs pass [EPUBCheck](https://github.com/w3c/epubcheck) 5.1.0 with no errors. The MOBI files unpack cleanly in KindleUnpack, which reads their title, author, cover and table of contents. The site and download pages were tested in a desktop browser pretending to be a Kobo and a Kindle, but **not yet on real devices**.
 
@@ -84,3 +85,4 @@ Then open http://localhost:3000. Locally, books are kept in a `.data/` folder in
 - `lib/store.js`: storage (Vercel Blob, or `.data/` locally) and network matching.
 - `dev/server.mjs`: a local stand-in for Vercel.
 - `HANDOFF.md`: the design spec for the earlier one-screen converter.
+- `public/fonts/`: [Inter](https://github.com/rsms/inter) and [Literata](https://github.com/googlefonts/literata), both under the SIL Open Font License, served from the site so nothing waits on another server.

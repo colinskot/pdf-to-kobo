@@ -6,6 +6,11 @@ const LIG={'\uFB00':'ff','\uFB01':'fi','\uFB02':'fl','\uFB03':'ffi','\uFB04':'ff
 const clean=t=>t.replace(/[\uFB00-\uFB06]/g,c=>LIG[c]).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g,'').replace(/\s+/g,' ').trim();
 /* ---------- PDF parsing ---------- */
 function libsOk(){return !!(window.pdfjsLib&&window.JSZip)}
+/* Parse PDFs on a real worker thread, so the page stays smooth. The worker sits next to pdf.min.js;
+   pdf.js wraps a cross-origin worker itself, and falls back to the page thread if workers are blocked. */
+function useWorker(){const o=pdfjsLib.GlobalWorkerOptions;if(o.workerSrc)return;
+  const t=[...document.scripts].find(s=>/pdf(\.min)?\.js(\?|$)/.test(s.src));
+  o.workerSrc=t?t.src.replace(/pdf(\.min)?\.js/,'pdf.worker$1.js'):'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'}
 async function snap(page,width){
   const v1=page.getViewport({scale:1});
   const vp=page.getViewport({scale:width/v1.width});
@@ -37,6 +42,7 @@ function toLines(items,vp){
 }
 async function parse(f,onp){
   const data=new Uint8Array(await f.file.arrayBuffer());
+  useWorker();
   const pdf=await pdfjsLib.getDocument({data,isEvalSupported:false,useSystemFonts:true}).promise;
   let info={};try{info=(await pdf.getMetadata()).info||{}}catch(e){}
   const pages=[];let cover=null,sample=null;
