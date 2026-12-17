@@ -237,6 +237,46 @@ describe('sending', () => {
   });
 });
 
+describe('sending to the code on the e-reader', () => {
+  test('the phone types the Kobo\'s code and the book appears there to download', async () => {
+    const page = await newPage(env);
+    await addPdfs(page, 'book.pdf');
+    await page.click('#send');
+    await page.waitForSelector('#sent:not([hidden])', { timeout: 60000 });
+    // the Kobo is on another network, so only the code can bring the book
+    const ctx = await env.browser.newContext({ acceptDownloads: true, extraHTTPHeaders: { 'x-real-ip': '198.51.100.77' }, userAgent: 'Mozilla/5.0 (Linux; U; Android 2.0; en-us;) AppleWebKit/538.1 (KHTML, like Gecko) Version/4.0 Mobile Safari/538.1 (Kobo Touch 0390/4.38.21908)' });
+    const kobo = await ctx.newPage();
+    const errors = [];
+    kobo.on('pageerror', (e) => errors.push(e.message));
+    await kobo.goto(`${env.app.origin}/r`);
+    await kobo.waitForFunction(() => /^[A-HJ-NP-Z2-9]{4}$/.test(document.getElementById('pcode').textContent), null, { timeout: 15000 });
+    const pair = await kobo.textContent('#pcode');
+    assert.equal(await kobo.$$eval('#list .book', (b) => b.length), 0);
+    // a wrong code says so, and nothing arrives
+    await page.fill('#pairin', 'ZZZZ');
+    await page.click('#pairgo');
+    await page.waitForSelector('#pairerr:not([hidden])');
+    assert.match(await page.textContent('#pairerr'), /isn’t showing on any e-reader/);
+    // the right one, typed in lowercase
+    await page.fill('#pairin', pair.toLowerCase());
+    await page.click('#pairgo');
+    await page.waitForSelector('#pairok:not([hidden])');
+    assert.equal(await page.textContent('#pairok'), 'Sent. It’s on your Kobo now.');
+    await kobo.waitForFunction(() => /The Test Book/.test(document.getElementById('list').textContent), null, { timeout: 15000 });
+    assert.equal(await kobo.textContent('#sub'), 'Your book is here.');
+    const [dl] = await Promise.all([kobo.waitForEvent('download'), kobo.click('#list a.dl')]);
+    assert.match(dl.suggestedFilename(), /\.kepub\.epub$/);
+    assert.equal((await readEpub(readFileSync(await dl.path()))).chapters.length, 6);
+    // still there after a reload: the page keeps its mailbox's secret
+    await kobo.reload();
+    await kobo.waitForFunction(() => /The Test Book/.test(document.getElementById('list').textContent), null, { timeout: 15000 });
+    assert.deepEqual(errors, []);
+    assert.deepEqual(page.errors, []);
+    await ctx.close();
+    await page.context().close();
+  });
+});
+
 describe('the claude.ai artifact', () => {
   before(() => { execFileSync(process.execPath, [path.join(ROOT, 'dev', 'build-artifact.mjs')], { cwd: ROOT }); });
 
