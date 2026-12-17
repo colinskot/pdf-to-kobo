@@ -90,6 +90,7 @@ function structure(doc,o){
   const gap=pct(gaps,0.5)||body*1.25;
   const blocks=[];let cur=null,prev=null;const wpl=[];
   pages.forEach((p,pi)=>{
+    if(p.img&&o.cover&&p.img===doc.cover)return;   // page 1 is already the cover: don't repeat it
     if(p.img&&o.images){blocks.push({k:'img',img:p.img});cur=null;prev=null;return}
     const ls=p.lines.filter(l=>!drop.has(l));
     const bl=ls.filter(isBody);
@@ -148,7 +149,7 @@ async function buildEpub(f,o){
   const z=new JSZip();
   z.file('mimetype','application/epub+zip',{compression:'STORE'});
   z.file('META-INF/container.xml','<?xml version="1.0" encoding="UTF-8"?>\n<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>');
-  const css=(o.para==='spaced'?'p{margin:0 0 .8em;text-indent:0}':'p{margin:0;text-indent:1.3em}\nh1+p,h2+p,p.first{text-indent:0}')+
+  const css=(o.para==='spaced'?'p{margin:0 0 .9em;text-indent:0}':'p{margin:0;text-indent:1.5em}\nh1+p,h2+p,p.first{text-indent:0}')+
     '\nh1{font-size:1.5em;margin:1em 0 .6em;line-height:1.2}\nh2{font-size:1.2em;margin:1em 0 .4em;line-height:1.25}\n.pic{text-indent:0;text-align:center;margin:1em 0}\n.pic img{max-width:100%}\n.cover{margin:0;padding:0;text-align:center;text-indent:0}\n.cover img{max-width:100%;max-height:100%}';
   z.file('OEBPS/style.css',css);
   const page=(t,body)=>`<?xml version="1.0" encoding="utf-8"?>\n<!DOCTYPE html>\n<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" xml:lang="${lang}" lang="${lang}">\n<head><meta charset="utf-8"/><title>${esc(t)}</title><link rel="stylesheet" type="text/css" href="style.css"/></head>\n<body>${kepub?'<div id="book-columns"><div id="book-inner">':''}\n${body}\n${kepub?'</div></div>':''}</body>\n</html>`;

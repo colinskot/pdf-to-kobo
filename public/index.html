@@ -19,7 +19,8 @@ if(/Kobo|Kindle|Tolino|PocketBook/i.test(navigator.userAgent)&&!/Silk|Android [4
 --card:light-dark(rgba(255,252,246,.72),rgba(36,34,31,.72));--ink:light-dark(#24211C,#EEEAE2);--muted:light-dark(#655E55,#A9A399);--hair:light-dark(rgba(60,45,25,.14),rgba(255,255,255,.10));
 --paper:#EFECE4;--acc:light-dark(#DE5A3E,#FF8A6E);--acc2:light-dark(#C9452B,#FF9F86);--on-acc:light-dark(#fff,#2A100A);--ok:light-dark(#2D7A4E,#6CCB94);--bad:light-dark(#B3261E,#FF8A7D);
 --ui:Inter,system-ui,sans-serif;--book:Literata,Georgia,serif;--ctl:46px;
---cw:min(100vw,1160px);--sw:.74;--dh:min(64vh,560px,calc(100svh - 300px),calc((var(--cw)*var(--sw) - 16px)/.86))}
+--cw:min(100vw,1160px);--sw:.74;--dh:min(64vh,560px,calc(100svh - var(--reserve,300px)),calc((var(--cw)*var(--sw) - 16px)/.86))}
+@media (max-width:699px){:root{--sw:.86;--reserve:250px}.car{-webkit-mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}}
 @media (min-width:700px){:root{--sw:.4}}
 *{box-sizing:border-box;min-width:0}
 html,body{background:var(--page)}
@@ -83,13 +84,13 @@ button{cursor:pointer}
 .arrow{position:absolute;top:50%;translate:0 -60%;width:42px;height:42px;border-radius:50%;border:1px solid var(--hair);background:light-dark(rgba(255,252,246,.9),rgba(36,34,31,.9));display:grid;place-items:center;color:var(--ink);z-index:2;box-shadow:0 4px 14px -6px rgba(40,24,8,.35)}
 .arrow:disabled{opacity:0;pointer-events:none}
 .arrow.l{left:calc(var(--cw)*(1 - var(--sw))/2 - 26px)}.arrow.r{right:calc(var(--cw)*(1 - var(--sw))/2 - 26px)}
-@media (hover:none){.arrow{display:none}}
+@media (hover:none),(max-width:699px){.arrow{display:none}}
 
 /* ---------- the live screen (moves into whichever device is chosen) ---------- */
 #stage{position:absolute;inset:0;display:flex;flex-direction:column}
 .st{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:9% 10%}
 .st-idle{cursor:pointer;padding:0}
-.sample{position:absolute;inset:0;padding:9%;opacity:.42;font:400 clamp(10.5px,1.62vh,14.5px)/1.55 var(--book);hyphens:auto;-webkit-hyphens:auto;text-align:left;overflow:hidden;-webkit-mask-image:linear-gradient(#000 45%,transparent 80%);mask-image:linear-gradient(#000 45%,transparent 80%)}
+.sample{position:absolute;inset:0;padding:9%;opacity:.6;font:400 clamp(11px,1.7vh,14.5px)/1.55 var(--book);hyphens:auto;-webkit-hyphens:auto;text-align:left;overflow:hidden;-webkit-mask-image:linear-gradient(#000 50%,transparent 78%);mask-image:linear-gradient(#000 50%,transparent 78%)}
 .sample h2{margin-top:.2em}
 .drop{position:relative;display:flex;flex-direction:column;align-items:center;gap:16px;padding:20px 26px 18px;margin-top:62%;border-radius:18px;background:rgba(244,242,236,.9);box-shadow:0 10px 30px -12px rgba(40,24,8,.35),0 0 0 1px rgba(0,0,0,.06)}
 .st-idle .doc{width:64px;height:80px;border-radius:7px;border:2px solid #2A2722;position:relative;background:rgba(255,255,255,.35);transition:transform .3s cubic-bezier(.2,.8,.2,1)}
@@ -108,17 +109,18 @@ button{cursor:pointer}
 .st-err span{font-size:13px;color:#5F594F}
 
 .st-book{padding:0;justify-content:flex-start;text-align:left;cursor:default}
+.on .st-book .pages{touch-action:pan-y pinch-zoom}
 .pages{flex:1;width:100%;overflow:hidden;padding:9% 9% 0}
-.flow{height:100%;overflow:hidden;column-fill:auto;column-gap:40px;font:400 clamp(10.5px,1.62vh,14.5px)/1.55 var(--book);hyphens:auto;-webkit-hyphens:auto}
-.pages h1,.pages h2,.pages h3{font-weight:600;line-height:1.25;break-after:avoid}
+.flow{height:100%;overflow:hidden;column-fill:auto;column-gap:40px;font:400 clamp(11px,1.7vh,14.5px)/1.55 var(--book);hyphens:auto;-webkit-hyphens:auto}
+.pages h1,.pages h2,.pages h3{font-weight:600;line-height:1.25;break-after:avoid;hyphens:manual;-webkit-hyphens:manual;text-wrap:balance}
 .pages .cov{break-after:column;height:100%;display:grid;place-items:center}
 .pages .cov img{max-height:100%;max-width:100%;margin:0;box-shadow:0 2px 10px rgba(0,0,0,.25)}
 .pages .tp{break-after:column;text-align:center;padding-top:32%}
 .pages .tp h1{font-size:1.7em;margin:0 0 .5em}.pages .tp p{text-indent:0;color:#7A7268}
 .pages h2{font-size:1.35em;margin:1.2em 0 .6em}.pages h3{font-size:1.1em;margin:1em 0 .4em}
-.pages p{margin:0;text-indent:1.3em;text-align:justify}
+.pages p{margin:0;text-indent:1.5em;text-align:justify}
 .pages h2+p,.pages h3+p,.pages p.first{text-indent:0}
-.pages.spaced p{text-indent:0;margin:0 0 .75em}
+.pages.spaced p{text-indent:0;margin:0 0 .9em}
 .pages img{max-width:100%;max-height:60%;display:block;margin:.6em auto}
 .foot{display:flex;align-items:center;justify-content:space-between;width:100%;padding:2% 4% 3%;font:12px var(--ui);color:#5F594F;font-variant-numeric:tabular-nums}
 .foot button{border:0;background:none;min-width:36px;height:36px;font-size:18px;color:#24211C;border-radius:6px}
@@ -151,7 +153,7 @@ main{width:100%;max-width:440px;padding:0 22px;display:flex;flex-direction:colum
 
 .opts{width:100%;border-radius:20px;padding:18px;display:grid;gap:12px}
 .opts label{display:grid;gap:5px;font-size:12px;color:var(--muted)}
-.opts input[type=text],.opts select{border:1px solid var(--hair);background:light-dark(rgba(255,255,255,.7),rgba(0,0,0,.25));border-radius:10px;padding:9px 11px;font-size:15px;color:var(--ink)}
+.opts input[type=text]{border:1px solid var(--hair);background:light-dark(rgba(255,255,255,.7),rgba(0,0,0,.25));border-radius:10px;padding:9px 11px;font-size:16px;color:var(--ink)}
 .chk{display:flex!important;align-items:center;gap:10px!important;font-size:14px!important;color:var(--ink)!important}
 .chk input{appearance:none;-webkit-appearance:none;flex:none;position:relative;width:38px;height:22px;margin:0;border-radius:99px;background:light-dark(rgba(60,45,25,.18),rgba(255,255,255,.16));cursor:pointer;transition:background .22s}
 .chk input::before{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .25s cubic-bezier(.3,1.3,.5,1)}
@@ -159,9 +161,9 @@ main{width:100%;max-width:440px;padding:0 22px;display:flex;flex-direction:colum
 .chk input:checked::before{transform:translateX(16px)}
 .chk{cursor:pointer}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.fine{font-size:12px;color:var(--muted);margin:2px 0 0;text-align:center}
+.fine{font-size:12px;color:var(--muted);margin:2px 0 0;text-align:center;text-wrap:balance}
 
-.sent{position:relative;width:100%;max-width:340px;border-radius:22px;padding:14px 14px 8px;display:grid;justify-items:center;gap:12px;text-align:center}
+.sent{scroll-margin:16px;position:relative;width:100%;max-width:340px;border-radius:22px;padding:14px 14px 8px;display:grid;justify-items:center;gap:12px;text-align:center}
 .dest{display:flex;gap:8px;width:100%}
 .info{flex:none;width:var(--ctl);border:1px solid var(--hair);border-radius:12px;background:light-dark(rgba(255,255,255,.5),rgba(0,0,0,.2));color:var(--muted);display:grid;place-items:center}
 .info:hover,.info[aria-expanded=true]{color:var(--ink);background:var(--hair)}
@@ -196,7 +198,7 @@ main{width:100%;max-width:440px;padding:0 22px;display:flex;flex-direction:colum
 <!-- the live screen; script moves it into the chosen device -->
 <div id="stage">
   <div class="st st-idle" id="idle" role="button" tabindex="0" aria-label="Choose a PDF">
-    <div class="pages sample" id="sample" aria-hidden="true"><h2>The Lighthouse Keeper</h2><p class="first">Every evening at six, Marta climbed the hundred and twelve steps to the lamp room, counting them out loud the way her father had taught her.</p><p>The sea below was the colour of slate. Gulls sat on the rail and watched her work, as if they were checking that she did it properly.</p><p>She wiped the great lens, trimmed the wick and wrote the time in the log, in the same small, careful hand she used for everything.</p><p>When the light finally turned, it swept across the water and the dark shapes of the islands, and for a moment the whole bay seemed to hold its breath.</p><p>Later, with the kettle on, she would read until the wind dropped and the windows stopped rattling in their frames.</p></div>
+    <div class="pages sample" id="sample" aria-hidden="true"><h2>The Lighthouse</h2><p class="first">Every evening at six, Marta climbed up to the lamp room.</p><p>The sea below was the colour of slate.</p><p>Gulls sat on the rail and watched her work.</p><p>She wiped the lens and wrote the time in the log.</p><p>Then the light turned, and the whole bay held its breath.</p><p>Later, with the kettle on, she would read until the wind dropped.</p></div>
     <div class="drop"><div class="doc" aria-hidden="true"></div><strong><span class="mouse">Drop a PDF</span><span class="touch">Add a PDF</span></strong></div>
   </div>
   <div class="st st-busy" id="busy" hidden><div class="bar"><i id="barfill"></i></div><span id="busytxt"></span><button class="ghost" id="stop" aria-label="Stop">✕</button></div>
@@ -211,8 +213,8 @@ main{width:100%;max-width:440px;padding:0 22px;display:flex;flex-direction:colum
 <main>
   <div class="row">
     <span class="seg icons glass" role="group" aria-label="Paragraph style"><i class="thumb" aria-hidden="true"></i>
-      <button data-para="indent" aria-pressed="true" aria-label="Indented paragraphs" title="Indented paragraphs"><svg width="20" height="16" viewBox="0 0 20 16" aria-hidden="true"><path d="M6 2h13M1 6h18M1 10h18M1 14h11" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
-      <button data-para="spaced" aria-pressed="false" aria-label="Spaced paragraphs" title="Spaced paragraphs"><svg width="20" height="16" viewBox="0 0 20 16" aria-hidden="true"><path d="M1 2h18M1 5.5h12M1 10.5h18M1 14h12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+      <button data-para="indent" aria-pressed="true" aria-label="Indented paragraphs" title="Indented paragraphs"><svg width="20" height="16" viewBox="0 0 20 16" aria-hidden="true"><path d="M7 2h12M1 6h18M1 10h10M7 14h12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+      <button data-para="spaced" aria-pressed="false" aria-label="Spaced paragraphs" title="Spaced paragraphs"><svg width="20" height="16" viewBox="0 0 20 16" aria-hidden="true"><path d="M1 1.5h18M1 5h11M1 11h18M1 14.5h11" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
     </span>
     <button class="round glass" id="morebtn" aria-expanded="false" aria-controls="opts" aria-label="More options" title="More options"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h8M14 5h2M2 13h2M8 13h8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="12" cy="5" r="2" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="6" cy="13" r="2" fill="none" stroke="currentColor" stroke-width="1.7"/></svg></button>
   </div>
@@ -380,7 +382,13 @@ function turn(d){
   if(d)fade($('flow'));
 }
 $('pp').onclick=()=>turn(-1);$('np').onclick=()=>turn(1);
-$('pages').onclick=e=>{const r=$('pages').getBoundingClientRect();turn(e.clientX-r.left<r.width/3?-1:1)};
+/* on a phone, swipe the screen like a real e-reader */
+let sx=null,sy=0,swiped=false;
+$('pages').addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'){sx=e.clientX;sy=e.clientY;swiped=false}});
+$('pages').addEventListener('pointerup',e=>{if(sx==null)return;const dx=e.clientX-sx,dy=e.clientY-sy;sx=null;
+  if(Math.abs(dx)>30&&Math.abs(dx)>Math.abs(dy)*1.3){swiped=true;turn(dx<0?1:-1)}});
+$('pages').addEventListener('pointercancel',()=>sx=null);
+$('pages').onclick=e=>{if(swiped){swiped=false;return}const r=$('pages').getBoundingClientRect();turn(e.clientX-r.left<r.width/3?-1:1)};
 addEventListener('keydown',e=>{const a=document.activeElement;if($('book').hidden||/INPUT|SELECT|TEXTAREA/.test(a.tagName)||car.contains(a))return;if(e.key==='PageDown'||e.key==='ArrowRight')turn(1);if(e.key==='PageUp'||e.key==='ArrowLeft')turn(-1)});
 let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{goTo(S.dev,false);thumbs(false);if(S.f&&S.f.doc)paginate()},120)});
 let tt;$('title').oninput=$('author').oninput=()=>{clearTimeout(tt);tt=setTimeout(()=>S.f&&S.f.doc&&preview(),300)};
