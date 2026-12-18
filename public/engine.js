@@ -48,12 +48,35 @@ function toLines(items,vp){
   for(const l of out){l.t=clean(l.t)}
   return out.filter(l=>l.t);
 }
+/* The PDF's own bookmarks, when it has them: the author's (or the converter's) list of chapters, which
+   beats anything guessed from type sizes. Each entry gives a title, a page number and, when the bookmark
+   points partway down a page, how far down. A lone top entry that only holds the list (the book's title
+   over its chapters) is looked through. Fewer than two entries on two pages is no list of chapters. */
+async function outline(pdf){
+  let items;try{items=await pdf.getOutline()}catch(e){return null}
+  if(!items||!items.length)return null;
+  while(items.length===1&&items[0].items&&items[0].items.length>=2)items=items[0].items;
+  const out=[];
+  for(const it of items){
+    try{
+      let d=it.dest;if(typeof d==='string')d=await pdf.getDestination(d);
+      if(!Array.isArray(d)||d[0]==null)continue;
+      const n=(typeof d[0]==='number'?d[0]:await pdf.getPageIndex(d[0]))+1;
+      const kind=d[1]&&d[1].name;
+      const top=kind==='XYZ'&&typeof d[3]==='number'?d[3]:(kind==='FitH'||kind==='FitBH')&&typeof d[2]==='number'?d[2]:null;
+      const t=clean(String(it.title||''));
+      if(t&&n>=1&&n<=pdf.numPages)out.push({t,n,top,y:null});
+    }catch(e){}
+  }
+  return out.length>=2&&new Set(out.map(e=>e.n)).size>=2?out:null;
+}
 async function parse(f,onp){
   let data;
   try{data=new Uint8Array(await f.file.arrayBuffer())}catch(e){const x=new Error('The browser could not open the file: '+(e&&e.message||e));x.name='FileReadError';throw x}
   useWorker();
   const pdf=await pdfjsLib.getDocument({data,isEvalSupported:false,useSystemFonts:true}).promise;
   let info={};try{info=(await pdf.getMetadata()).info||{}}catch(e){}
+  const marks=await outline(pdf);
   const pages=[];let cover=null,sample=null,tried=false,bad=0,lastErr=null;
   for(let i=1;i<=pdf.numPages;i++){
     let pg=null;
@@ -62,7 +85,8 @@ async function parse(f,onp){
       const tc=await pg.getTextContent();
       const lines=toLines(tc.items,vp);
       const chars=lines.reduce((a,l)=>a+l.t.length,0);
-      const P={w:vp.width,h:vp.height,lines,img:null,chars};
+      const P={n:i,w:vp.width,h:vp.height,lines,img:null,chars};
+      if(marks)for(const m of marks)if(m.n===i&&m.top!=null)m.y=vp.convertToViewportPoint(0,m.top)[1];
       if(i===1) cover=await trySnap(pg,1264);
       if(chars<40) P.img=i===1?cover:await trySnap(pg,1264);
       if(!tried&&chars>=600){tried=true;sample=i===1?cover:await trySnap(pg,1000)}
@@ -82,7 +106,7 @@ async function parse(f,onp){
   const base=f.file.name.replace(/\.pdf$/i,'').replace(/[_]+/g,' ').trim()||'Untitled';
   if(!title||title.length<2||/^untitled$/i.test(title)) title=base;
   const lang=/^[a-z]{2,3}(-[a-z0-9]{1,8})*$/i.test(String(info.Language||''))?String(info.Language):'en';
-  return {title,author:clean(String(info.Author||'')),lang,pages,cover,sample:sample||cover,n:pdf.numPages,skipped:bad,scanned:pages.filter(p=>p.chars<40).length>pages.length*0.8};
+  return {title,author:clean(String(info.Author||'')),lang,pages,outline:marks,cover,sample:sample||cover,n:pdf.numPages,skipped:bad,scanned:pages.filter(p=>p.chars<40).length>pages.length*0.8};
 }
 
 /* ---------- structure: lines -> paragraphs & headings ---------- */
@@ -106,37 +130,53 @@ function structure(doc,o){
   const gaps=[];
   for(const p of pages){const b=p.lines.filter(isBody);for(let i=1;i<b.length;i++){const d=b[i].y-b[i-1].y;if(d>body*0.5&&d<body*3)gaps.push(d)}}
   const gap=pct(gaps,0.5)||body*1.25;
-  const blocks=[];let cur=null,prev=null;const wpl=[];let byGap=0,byIndent=0;
+  // Where each bookmark lands: the first line at or below the spot it points to, else the next page's first.
+  const starts=new Map();
+  for(const m of doc.outline||[]){
+    for(const p of pages){
+      if(p.n<m.n)continue;
+      const at=p.img?p:p.lines.find(l=>!drop.has(l)&&(p.n>m.n||m.y==null||l.y>=m.y-2));
+      if(at){if(!starts.has(at))starts.set(at,m.t);break}
+    }
+  }
+  let front=null;const blocks=[];let cur=null,prev=null;const wpl=[];let byGap=0,byIndent=0;
   pages.forEach((p,pi)=>{
-    if(p.img&&o.cover&&p.img===doc.cover)return;   // page 1 is already the cover: don't repeat it
-    if(p.img&&o.images){blocks.push({k:'img',img:p.img});cur=null;prev=null;return}
+    if(p.img&&o.cover&&p.img===doc.cover){if(starts.has(p))front=starts.get(p);return}   // page 1 is already the cover: don't repeat it
+    if(p.img&&o.images){blocks.push({k:'img',img:p.img,pi,ch:starts.get(p)});cur=null;prev=null;return}
     const ls=p.lines.filter(l=>!drop.has(l));
     const bl=ls.filter(isBody);
     const col=l=>{const same=ls.filter(b=>Math.abs(b.s-l.s)<=l.s*0.12);const near=same.filter(b=>Math.abs(b.x0-l.x0)<p.w*0.15);if(near.length<3)return{left:l.x0,right:Math.max(l.x1,pct((bl.length?bl:same).map(b=>b.x1),0.9)),hang:false};const left=pct(near.map(b=>b.x0),0.1);return{left,right:pct(near.map(b=>b.x1),0.9),hang:near.filter(b=>b.x0>left+body*0.8).length>near.length*0.35}};
-    for(const l of ls){
-      const lvl=l.s>=body*1.6?1:l.s>=body*1.18?2:0;
+    ls.forEach((l,li)=>{
+      const ch=starts.get(l);
+      let lvl=l.s>=body*1.6?1:l.s>=body*1.18?2:0;
+      // A chapter heading in the text's own size: "CHAPTER ONE" or "Prologue" on a line of its own,
+      // at the top of a page or set off by space above and below.
+      if(!lvl&&chapterLike(l.t)){
+        const nx=ls[li+1],above=li===0||l.y-ls[li-1].y>gap*1.8,below=!nx||nx.y-l.y>gap*1.8;
+        if(above&&below)lvl=2;
+      }
       if(lvl&&l.t.length<120&&l.t.split(' ').length<=16){
         const last=blocks[blocks.length-1];
-        if(last&&last.k==='h'&&last.lvl===lvl&&prev&&prev.pi===pi&&prev.h&&Math.abs(l.y-prev.y)<l.s*2) last.t+=' '+l.t;
-        else blocks.push({k:'h',lvl,t:l.t,pi});
-        cur=null;prev={y:l.y,pi,h:true};continue;
+        if(!ch&&last&&last.k==='h'&&last.lvl===lvl&&prev&&prev.pi===pi&&prev.h&&Math.abs(l.y-prev.y)<l.s*2) last.t+=' '+l.t;
+        else blocks.push({k:'h',lvl,t:l.t,pi,ch});
+        cur=null;prev={y:l.y,pi,h:true};return;
       }
       const c=col(l);
       if(isBody(l)&&l.x1>c.right-body*2) wpl.push(l.t.split(' ').length);
-      let brk=!cur;
+      let brk=!cur||!!ch;
       if(!brk){
         if(prev.pi===pi){const dy=l.y-prev.y;if(dy>gap*1.45&&dy<p.h*0.5){brk=true;byGap++}}
         if(c.hang){if(l.x0<c.left+body*0.4)brk=true}
         else if(l.x0>c.left+body*0.8&&l.x0<c.left+body*6){brk=true;byIndent++}
         if(!c.hang&&prev.x1<prev.right-body*2.5&&/[.!?:;"”’)\]]$/.test(prev.t))brk=true;
       }
-      if(brk){cur={k:'p',t:l.t};blocks.push(cur)}
+      if(brk){cur={k:'p',t:l.t,pi,ch};blocks.push(cur)}
       else cur.t=join(cur.t,l.t,o.hyph);
       prev={y:l.y,pi,x0:l.x0,x1:l.x1,right:c.right,t:l.t,h:false};
-    }
+    });
   });
   for(const b of blocks) if(b.k==='h'&&b.t.split(' ').length>20){b.k='p';delete b.lvl}
-  const chapters=chapterize(blocks,doc.title);
+  const chapters=starts.size>=2?byOutline(blocks,front||doc.title):chapterize(blocks,doc.title);
   // which paragraph style the PDF itself uses: spaced only when gaps clearly outnumber indents
   const para=byGap>=5&&byGap>byIndent*2?'spaced':'indent';
   return {blocks,chapters,para,breaks:{gap:byGap,indent:byIndent},wpl:wpl.length?Math.round(pct(wpl,0.5)):0};
@@ -151,6 +191,18 @@ function join(a,b,hyph){
    "BY J.R.R. TOLKIEN"), so the top level counts only when it recurs on at least two pages; otherwise
    both levels start chapters. A heading straight after another on the same page ("Chapter I", then
    "AN UNEXPECTED PARTY") joins the chapter it follows instead of making an empty one. */
+const NUM='\\d+|[ivxlcdm]+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|(?:twenty|thirty|forty|fifty)(?:[- ]?(?:one|two|three|four|five|six|seven|eight|nine))?';
+const CHAPTER=new RegExp('^(?:(?:chapter|part|book)\\s+(?:'+NUM+')(?:\\s*[.:\u2014\u2013-]\\s*.{0,50})?|(?:prologue|epilogue|interlude|afterword|foreword|preface)(?:\\s*[.:\u2014\u2013-]\\s*.{0,50})?)$','i');
+const chapterLike=t=>t.length<=70&&CHAPTER.test(t);
+/* One chapter per bookmark, named as the bookmark is; whatever comes before the first is its own part. */
+function byOutline(blocks,title){
+  const chs=[];let c=null;
+  for(const b of blocks){
+    if(b.ch||!c){c={title:b.ch||title,blocks:[]};chs.push(c)}
+    c.blocks.push(b);
+  }
+  return chs;
+}
 function chapterize(blocks,title){
   const pagesAt=l=>new Set(blocks.filter(b=>b.k==='h'&&b.lvl<=l).map(b=>b.pi)).size;
   const lvl=pagesAt(1)>=2?1:pagesAt(2)>=2?2:0;
