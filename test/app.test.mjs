@@ -93,6 +93,20 @@ describe('converting', () => {
     await page.context().close();
   });
 
+  test('a title page in big type does not hide the chapters', async () => {
+    // Regression: the title page's two lines were the only text in the biggest type, so the book
+    // was split there and nowhere else, and the chapters, a size smaller, were lost.
+    const page = await newPage(env);
+    const r = await addPdfs(page, 'titled.pdf');
+    assert.equal(r.state, 'book', `${r.title}: ${r.text}`);
+    const b = await readEpub((await download(page)).buf);
+    assert.equal(b.chapters.length, 5);
+    // "Chapter I" and the title under it make one chapter, not an empty one and a nameless one
+    for (const t of ['Chapter I: A LONG WAY OFF', 'Chapter II: THE BRIDGE', 'Chapter III: RAIN AT NIGHT', 'Chapter IV: HOME AGAIN'])
+      assert.ok(b.nav.includes(`>${t}<`), `${t} missing from the contents: ${text(b.nav)}`);
+    await page.context().close();
+  });
+
   test('other e-readers get a plain EPUB', async () => {
     const page = await newPage(env);
     await chooseDevice(page, 'other');

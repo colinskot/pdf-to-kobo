@@ -118,7 +118,7 @@ function structure(doc,o){
       if(lvl&&l.t.length<120&&l.t.split(' ').length<=16){
         const last=blocks[blocks.length-1];
         if(last&&last.k==='h'&&last.lvl===lvl&&prev&&prev.pi===pi&&prev.h&&Math.abs(l.y-prev.y)<l.s*2) last.t+=' '+l.t;
-        else blocks.push({k:'h',lvl,t:l.t});
+        else blocks.push({k:'h',lvl,t:l.t,pi});
         cur=null;prev={y:l.y,pi,h:true};continue;
       }
       const c=col(l);
@@ -147,12 +147,19 @@ function join(a,b,hyph){
   if(/\S-$/.test(a))return a+b;
   return a+' '+b;
 }
+/* Split the book at its headings. The biggest type often sits only on the title page ("THE HOBBIT",
+   "BY J.R.R. TOLKIEN"), so the top level counts only when it recurs on at least two pages; otherwise
+   both levels start chapters. A heading straight after another on the same page ("Chapter I", then
+   "AN UNEXPECTED PARTY") joins the chapter it follows instead of making an empty one. */
 function chapterize(blocks,title){
-  const h1=blocks.filter(b=>b.k==='h'&&b.lvl===1).length,h2=blocks.filter(b=>b.k==='h'&&b.lvl===2).length;
-  const lvl=h1>=2?1:(h1+h2)>=2?2:0;
+  const pagesAt=l=>new Set(blocks.filter(b=>b.k==='h'&&b.lvl<=l).map(b=>b.pi)).size;
+  const lvl=pagesAt(1)>=2?1:pagesAt(2)>=2?2:0;
   const chs=[];let c=null,words=0;
   for(const b of blocks){
-    if(lvl&&b.k==='h'&&b.lvl<=lvl){c={title:b.t,blocks:[b]};chs.push(c);words=0;continue}
+    if(lvl&&b.k==='h'&&b.lvl<=lvl){
+      if(c&&c.blocks.length<4&&c.blocks.every(x=>x.k==='h'&&x.pi===b.pi)){c.blocks.push(b);c.title+=': '+b.t;continue}
+      c={title:b.t,blocks:[b]};chs.push(c);words=0;continue;
+    }
     if(!c||(!lvl&&words>4000&&b.k==='p')){c={title:lvl?title:`Part ${chs.length+1}`,blocks:[]};chs.push(c);words=0}
     c.blocks.push(b);if(b.t)words+=b.t.split(' ').length;
   }

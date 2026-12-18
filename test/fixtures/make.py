@@ -82,6 +82,29 @@ def scanned(name):
         c.drawImage(picture(306, 396, f'scanned page {i + 1}'), 0, 0, 612, 792); c.showPage()
     c.save()
 
+def titled(name, chapters, paras, title='The Long Road'):
+    """The book that lost its chapters: a title page in the biggest type in the book, then
+    each chapter headed by two lines a size smaller, "Chapter I" over its title."""
+    W, H = 595, 842
+    c = canvas.Canvas(out(name), pagesize=(W, H))
+    c.setTitle(title); c.setAuthor('A. Tester')
+    c.setFont('Times-Bold', 34); c.drawCentredString(W / 2, H - 260, title.upper())
+    c.drawCentredString(W / 2, H - 420, 'BY A. TESTER')
+    c.setFont('Times-Roman', 11); c.drawCentredString(W / 2, 120, 'Published by The Small Press'); c.showPage()
+    names = ['A LONG WAY OFF', 'THE BRIDGE', 'RAIN AT NIGHT', 'HOME AGAIN']
+    for ch in range(1, chapters + 1):
+        y = H - 140
+        c.setFont('Times-Roman', 16); c.drawString(72, y, 'Chapter ' + 'I' * ch if ch < 4 else 'Chapter IV'); y -= 60
+        c.drawString(72, y, names[ch - 1]); y -= 50
+        for p in paragraphs(paras):
+            for i, ln in enumerate(wrap(c, p, 'Times-Roman', 11, W - 162)):
+                if y < 80:
+                    c.showPage(); y = H - 80
+                c.setFont('Times-Roman', 11)
+                c.drawString(72 + (18 if i == 0 else 0), y, ln); y -= 14.5
+        c.showPage()
+    c.save()
+
 book('book.pdf', chapters=6, paras=14)
 simple('normal.pdf')
 simple('tall.pdf', size=(612, 16000), pages=1, title='Tall Page')
@@ -91,3 +114,4 @@ w = PdfWriter(clone_from=out('normal.pdf')); w.encrypt('secret'); w.write(out('p
 w = PdfWriter(clone_from=out('normal.pdf')); w.encrypt('', 'owner-only'); w.write(out('owner-password.pdf'))
 data = open(out('normal.pdf'), 'rb').read(); open(out('damaged.pdf'), 'wb').write(data[:len(data) // 2])
 open(out('not-a-pdf.pdf'), 'wb').write(b'<!DOCTYPE html><html><body>Not a PDF</body></html>')
+titled('titled.pdf', chapters=4, paras=8)
