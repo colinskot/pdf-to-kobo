@@ -107,6 +107,36 @@ describe('converting', () => {
     await page.context().close();
   });
 
+  test("the PDF's bookmarks make the chapters, even where the type gives no hint", async () => {
+    // Chapter titles in the text's own size, two chapters on one page, bookmarks nested under the book's title.
+    const page = await newPage(env);
+    const r = await addPdfs(page, 'bookmarked.pdf');
+    assert.equal(r.state, 'book', `${r.title}: ${r.text}`);
+    const b = await readEpub((await download(page)).buf);
+    const toc = [...b.nav.matchAll(/<a [^>]*>([^<]*)<\/a>/g)].map((m) => m[1]);
+    assert.deepEqual(toc, ['Notes From The Coast', 'The Harbour', 'Gulls', 'A Short One', 'The Lighthouse']);
+    // each chapter starts at its own title, also the two that share a page
+    // and holds no other chapter's title, so none ran into the next
+    for (const [i, t] of toc.slice(1).entries()) {
+      const body = text(b.bodies[i + 1]);
+      assert.match(body, new RegExp(`^\\s*${t}\\b`));
+      for (const other of toc.slice(1)) if (other !== t) assert.ok(!body.includes(other), `${other} is inside ${t}`);
+    }
+    await page.context().close();
+  });
+
+  test('"CHAPTER ONE" on a line of its own starts a chapter, without bookmarks or bigger type', async () => {
+    const page = await newPage(env);
+    const r = await addPdfs(page, 'plainheads.pdf');
+    assert.equal(r.state, 'book', `${r.title}: ${r.text}`);
+    const b = await readEpub((await download(page)).buf);
+    const toc = [...b.nav.matchAll(/<a [^>]*>([^<]*)<\/a>/g)].map((m) => m[1]);
+    assert.deepEqual(toc, ['CHAPTER ONE', 'CHAPTER TWO', 'CHAPTER THREE']);
+    // a line of text that only starts with "Chapter two of" stays in its paragraph
+    assert.match(b.all, /Chapter two of the old record says/);
+    await page.context().close();
+  });
+
   test('other e-readers get a plain EPUB', async () => {
     const page = await newPage(env);
     await chooseDevice(page, 'other');

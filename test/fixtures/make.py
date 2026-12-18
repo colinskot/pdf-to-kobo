@@ -105,6 +105,53 @@ def titled(name, chapters, paras, title='The Long Road'):
         c.showPage()
     c.save()
 
+def bookmarked(name, title='Notes From The Coast'):
+    """Chapters that only the PDF's bookmarks know: each title is set in the text's own size and says
+    nothing like "Chapter", two chapters share a page, and the bookmarks sit under one entry for the book."""
+    W, H = 595, 842
+    c = canvas.Canvas(out(name), pagesize=(W, H))
+    c.setTitle(title); c.setAuthor('A. Tester')
+    c.setFont('Times-Roman', 11); c.drawString(72, H - 100, title + ', a short collection of pieces.')
+    c.bookmarkPage('top'); c.addOutlineEntry(title, 'top', 0); c.showPage()
+    names = ['The Harbour', 'Gulls', 'A Short One', 'The Lighthouse']
+    y = None
+    for n, (ch, paras) in enumerate(zip(names, [9, 9, 1, 9])):
+        if y is None or y < 260:
+            if y is not None: c.showPage()
+            y = H - 100
+        else:
+            y -= 30
+        c.setFont('Times-Roman', 11); c.drawString(72, y, ch)
+        c.bookmarkPage(f'c{n}', fit='XYZ', top=y + 14); c.addOutlineEntry(ch, f'c{n}', 1)
+        y -= 30
+        for p in paragraphs(paras):
+            for i, ln in enumerate(wrap(c, p, 'Times-Roman', 11, W - 162)):
+                if y < 80:
+                    c.showPage(); y = H - 100
+                c.setFont('Times-Roman', 11)
+                c.drawString(72 + (18 if i == 0 else 0), y, ln); y -= 14.5
+    c.showPage(); c.save()
+
+def plainheads(name, title='The Quiet Year'):
+    """No bookmarks and no bigger type: each chapter opens a page with "CHAPTER ONE" on a line of its own,
+    in the text's size. One paragraph has a line that starts "Chapter two of", which is not a heading."""
+    W, H = 595, 842
+    c = canvas.Canvas(out(name), pagesize=(W, H))
+    c.setTitle(title)
+    for n, word in enumerate(['ONE', 'TWO', 'THREE']):
+        y = H - 120
+        c.setFont('Times-Bold', 11); c.drawString(72, y, 'CHAPTER ' + word); y -= 40
+        ps = paragraphs(8)
+        if n == 1: ps.insert(2, 'Chapter two of the old record says the river ran high that spring and the town ' + ps[2])
+        for p in ps:
+            for i, ln in enumerate(wrap(c, p, 'Times-Roman', 11, W - 162)):
+                if y < 80:
+                    c.showPage(); y = H - 80
+                c.setFont('Times-Roman', 11)
+                c.drawString(72 + (18 if i == 0 else 0), y, ln); y -= 14.5
+        c.showPage()
+    c.save()
+
 book('book.pdf', chapters=6, paras=14)
 simple('normal.pdf')
 simple('tall.pdf', size=(612, 16000), pages=1, title='Tall Page')
@@ -115,3 +162,5 @@ w = PdfWriter(clone_from=out('normal.pdf')); w.encrypt('', 'owner-only'); w.writ
 data = open(out('normal.pdf'), 'rb').read(); open(out('damaged.pdf'), 'wb').write(data[:len(data) // 2])
 open(out('not-a-pdf.pdf'), 'wb').write(b'<!DOCTYPE html><html><body>Not a PDF</body></html>')
 titled('titled.pdf', chapters=4, paras=8)
+bookmarked('bookmarked.pdf')
+plainheads('plainheads.pdf')
