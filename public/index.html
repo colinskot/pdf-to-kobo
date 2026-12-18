@@ -213,17 +213,20 @@ main{width:100%;max-width:440px;padding:0 22px;display:flex;flex-direction:colum
 .rm.sure{width:auto;padding:0 12px;border-radius:99px;background:var(--bad);color:light-dark(#fff,#2A0E0A);opacity:1;font-size:13px;font-weight:600}
 .lib-act{display:grid;justify-items:center;gap:6px;padding:8px 6px 4px;border-top:1px solid var(--hair);margin-top:2px}
 .lib .fine{margin:0;padding:2px 8px 4px}
-/* ---------- phones: Options and the "sent" card open as drawers over the screen, so nothing below the device moves ---------- */
-.grab,#scrim{display:none}
+/* ---------- phones: Options, Your PDFs and the "sent" card open as drawers over the screen, so nothing below the device moves ---------- */
+.grab,.libbtn,#scrim{display:none}
 @media (max-width:699px) and (min-height:501px){
   /* a bigger device: nearly the full width, and as tall as fits with the controls under it on the first screen */
-  :root{--sw:.94;--reserve:262px}
+  :root{--sw:.94;--reserve:268px}
   body{justify-content:flex-start;padding:max(8px,env(safe-area-inset-top)) 0 max(16px,env(safe-area-inset-bottom))}
   .top{margin-bottom:0}
   .car{padding-top:12px}
   /* the drawers sit above everything else on the page */
   .wrap,main{z-index:auto}
   main{gap:12px}
+  .libbtn{position:relative;display:grid}
+  .libbtn[hidden]{display:none}
+  .libbtn .n{position:absolute;top:-3px;right:-3px;min-width:19px;height:19px;padding:0 5px;border-radius:99px;background:var(--acc);color:var(--on-acc);font:600 11px/19px var(--ui);text-align:center;font-variant-numeric:tabular-nums}
   /* drawers */
   #scrim{display:block;position:fixed;inset:0;z-index:20;background:light-dark(rgba(40,26,10,.32),rgba(0,0,0,.5));animation:scrim .25s ease-out}
   #scrim[hidden]{display:none}
@@ -239,6 +242,8 @@ main{width:100%;max-width:440px;padding:0 22px;display:flex;flex-direction:colum
   .grab:focus-visible{outline-offset:-3px}
   .opts.sheet{padding:26px 18px calc(18px + 0px)}
   .sent.sheet{padding:26px 18px 12px}
+  .lib.sheet{display:flex;flex-direction:column;overflow:hidden;padding:26px 8px 8px}
+  .lib.sheet #libl{flex:0 1 auto;max-height:none;min-height:0;overflow:auto}
 }
 @keyframes sheet-in{from{transform:translateY(calc(100% + 30px))}}
 @keyframes scrim{from{opacity:0}}
@@ -291,6 +296,7 @@ main{width:100%;max-width:440px;padding:0 22px;display:flex;flex-direction:colum
       <button data-para="spaced" aria-pressed="false" aria-label="Spaced paragraphs" title="A blank line between paragraphs"><svg width="20" height="16" viewBox="0 0 20 16" aria-hidden="true"><path d="M1 1.5h18M1 5h11M1 11h18M1 14.5h11" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
     </span>
     <button class="round glass" id="morebtn" aria-expanded="false" aria-controls="opts" aria-label="More options" title="More options"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h8M14 5h2M2 13h2M8 13h8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="12" cy="5" r="2" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="6" cy="13" r="2" fill="none" stroke="currentColor" stroke-width="1.7"/></svg></button>
+    <button class="round glass libbtn" id="libbtn" aria-expanded="false" aria-controls="lib" aria-label="Your PDFs" title="Your PDFs" hidden><svg width="20" height="18" viewBox="0 0 20 18" aria-hidden="true"><path d="M2.5 2.5v13M6.5 2.5v13M10.5 3.2l3.6 12.4M2 16.2h16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg><span class="n" id="libn"></span></button>
   </div>
 
   <div class="opts glass sheet" id="opts" hidden aria-label="Options">
@@ -326,7 +332,7 @@ main{width:100%;max-width:440px;padding:0 22px;display:flex;flex-direction:colum
     <button class="link" id="sendmore"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>Another PDF</button>
   </div>
 
-  <section class="lib glass" id="lib" hidden aria-labelledby="lib-h">
+  <section class="lib glass sheet" id="lib" hidden aria-labelledby="lib-h">
     <div class="lib-top"><h2 id="lib-h">Your PDFs<small>on this device</small></h2><button class="link" id="selall">Select all</button></div>
     <ul id="libl"></ul>
     <div class="lib-act" id="libact" hidden>
@@ -350,7 +356,7 @@ const DEV={
   kindle:{name:'Kindle',fmt:'mobi',how:'⋮ › Web Browser'},
   other:{name:'e-reader',fmt:'epub',how:'Open its web browser'}};
 const phone=matchMedia('(max-width:699px) and (min-height:501px)');   // the one-screen layout with drawers
-const S={dev:'kobo',para:'indent',f:null,page:0,pages:1,api:null,keep:null,more:false};
+const S={libOpen:false,dev:'kobo',para:'indent',f:null,page:0,pages:1,api:null,keep:null,more:false};
 const opts=()=>({fmt:DEV[S.dev].fmt,para:S.para,clean:$('o-clean').checked,hyph:$('o-hyph').checked,images:$('o-images').checked,cover:$('o-cover').checked});
 const say=t=>{$('live').textContent='';setTimeout(()=>$('live').textContent=t,30)};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -688,7 +694,8 @@ function metaLine(m){
 }
 const X='<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>';
 function renderLib(){
-  $('lib').hidden=!LIB.length;
+  $('lib').hidden=!LIB.length||(phone.matches&&!S.libOpen);
+  $('libbtn').hidden=!LIB.length;$('libn').textContent=LIB.length;
   for(const id of sel)if(!byId(id))sel.delete(id);
   $('libl').innerHTML=LIB.map(m=>{const st=ST.get(m.id),cur=m.id===S.id&&!!S.f,n=esc(nameOf(m));
     return `<li class="it${cur?' cur':''}" data-id="${m.id}"><label class="tick"><input type="checkbox"${sel.has(m.id)?' checked':''}${S.batch?' disabled':''} aria-label="Tick ${n}"></label>`+
@@ -721,6 +728,7 @@ $('libl').addEventListener('click',e=>{const li=e.target.closest('[data-id]');if
     disarm();rm.dataset.l=rm.getAttribute('aria-label');rm.classList.add('sure');rm.textContent='Remove';rm.setAttribute('aria-label',`Tap again to remove ${n}`);
     armed={b:rm,t:setTimeout(disarm,4000)};say(`Tap Remove again to remove ${n}`);return}
   if(e.target.closest('.open')){if(id!==S.id||!S.f)open(id);
+    if(phone.matches)return closeSheet($('lib'));   // show it on the device
     wrap.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'nearest'})}});
 $('selall').onclick=()=>{const all=$('selall').textContent==='Tick all';sel.clear();if(all)LIB.slice(0,MAXSEND).forEach(m=>sel.add(m.id));
   $('libl').querySelectorAll('[data-id]').forEach(li=>li.querySelector('input').checked=sel.has(li.dataset.id));renderBar()};
@@ -753,21 +761,22 @@ $('pairf').onsubmit=async e=>{
   finally{$('pairgo').disabled=false}
 };
 $('infobtn').onclick=()=>{const h=$('how'),open=h.hidden;h.hidden=!open;$('infobtn').setAttribute('aria-expanded',open);if(open)fade2(h)};
+$('libbtn').onclick=()=>openSheet($('lib'));
 $('morebtn').onclick=()=>{const o=$('opts');if(o.hidden){openSheet(o);thumb(o.querySelector('.seg'),false)}else closeSheet(o)};
 
-/* ---------- drawers (phones): Options and the sent card slide up over the screen instead of pushing the page down ---------- */
-const sheets=[$('opts'),$('sent')],scrim=$('scrim'),behind=()=>[document.querySelector('.top'),wrap,document.querySelector('main .row'),$('actions'),$('lib'),document.querySelector('.gh')];
+/* ---------- drawers (phones): Options, Your PDFs and the sent card slide up over the screen instead of pushing the page down ---------- */
+const sheets=[$('opts'),$('lib'),$('sent')],scrim=$('scrim'),behind=()=>[document.querySelector('.top'),wrap,document.querySelector('main .row'),$('actions'),document.querySelector('.gh')];
 const reduced=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
 let back=null;   // where focus goes when the drawer closes
 function openSheet(el){
   if(phone.matches){sheets.forEach(x=>x!==el&&!x.hidden&&hideSheet(x));if(el.hidden)back=document.activeElement}
-  el.hidden=false;
+  if(el.id==='lib'){S.libOpen=true;$('libbtn').setAttribute('aria-expanded',true);renderLib()}else el.hidden=false;
   if(el.id==='opts')$('morebtn').setAttribute('aria-expanded',true);
   fade2(el);
   if(phone.matches)requestAnimationFrame(()=>{const f=el.querySelector('.grab');f&&f.focus({preventScroll:true})});
 }
 function hideSheet(el){
-  el.hidden=true;
+  if(el.id==='lib'){S.libOpen=false;$('libbtn').setAttribute('aria-expanded',false);renderLib()}else el.hidden=true;
   if(el.id==='opts')$('morebtn').setAttribute('aria-expanded',false);
 }
 function closeSheet(el){
@@ -802,7 +811,7 @@ scrim.onclick=()=>{const o=openOne();o&&closeSheet(o)};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&phone.matches&&!armed){const o=openOne();o&&closeSheet(o)}});
 $('sendmore').addEventListener('click',()=>{if(phone.matches)closeSheet($('sent'))});
 syncSheets();
-phone.addEventListener('change',()=>{render();syncSheets()});
+phone.addEventListener('change',()=>{if(!phone.matches)S.libOpen=false;renderLib();render();syncSheets()});
 /* the on-screen keyboard: keep the open drawer above it */
 if(window.visualViewport){const kb=()=>document.documentElement.style.setProperty('--kb',Math.max(0,innerHeight-visualViewport.height-visualViewport.offsetTop)+'px');visualViewport.addEventListener('resize',kb);visualViewport.addEventListener('scroll',kb)}
 /* appearance: Auto follows the clock; Light or Dark sticks on this device */
